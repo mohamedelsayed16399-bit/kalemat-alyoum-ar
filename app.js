@@ -150,13 +150,30 @@ const App = {
     GAMES.forEach(g => {
       const s = Store.stats(g.id);
       const rate = s.played ? Math.round(s.won / s.played * 100) : 0;
+      let distHtml = '';
+      if (g.id === 'wordle') {
+        // توزيع التخمينات: كم مرة فزت في محاولة واحدة، اثنتين... ست
+        const dist = [0, 0, 0, 0, 0, 0];
+        let totalW = 0;
+        Object.values(Store.data.days).forEach(d => {
+          const w = d.wordle;
+          if (w && w.won && w.tries >= 1 && w.tries <= 6) { dist[w.tries - 1]++; totalW++; }
+        });
+        if (totalW > 0) {
+          const max = Math.max.apply(null, dist);
+          distHtml = '<div class="dist">' + dist.map((n, i) =>
+            '<div class="dist-row"><span class="dist-n">' + AR.toArDigits(i + 1) + '</span>' +
+            '<div class="dist-bar-wrap"><div class="dist-bar' + (n === max ? ' top' : '') + '" style="width:' + Math.max(7, Math.round(n / max * 100)) + '%">' + AR.toArDigits(n) + '</div></div></div>'
+          ).join('') + '</div>';
+        }
+      }
       rows += '<div class="help-sec"><h3>' + g.ico + ' ' + g.name + '</h3>' +
         '<div class="stat-grid">' +
           '<div class="stat-box"><div class="n">' + AR.toArDigits(s.played) + '</div><div class="l">لعبت</div></div>' +
           '<div class="stat-box"><div class="n">' + AR.toArDigits(rate) + '٪</div><div class="l">فوز</div></div>' +
           '<div class="stat-box"><div class="n">' + AR.toArDigits(s.streak) + '</div><div class="l">سلسلة 🔥</div></div>' +
           '<div class="stat-box"><div class="n">' + AR.toArDigits(s.bestStreak) + '</div><div class="l">أفضل سلسلة</div></div>' +
-        '</div></div>';
+        '</div>' + distHtml + '</div>';
     });
     const earned = Store.data.badges || {};
     const bRows = '<div class="help-sec"><h3>🏅 الأوسمة</h3><div class="badge-grid">' +

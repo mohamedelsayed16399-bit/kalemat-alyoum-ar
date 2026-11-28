@@ -495,3 +495,11 @@ html, body {
 /* الجولة 13 — وضع التدريب */
 .practice-link { margin-top: 10px; text-align: center; }
 .btn.small { padding: 6px 14px; font-size: .85rem; }
+
+/* توزيع تخمينات كلمة اليوم في الإحصائيات */
+.dist { margin-top: 12px; display: flex; flex-direction: column; gap: 5px; }
+.dist-row { display: flex; align-items: center; gap: 8px; }
+.dist-n { width: 16px; text-align: center; font-weight: 700; color: var(--muted, #8aa); }
+.dist-bar-wrap { flex: 1; background: rgba(255,255,255,.06); border-radius: 6px; overflow: hidden; }
+.dist-bar { background: #3e8948; color: #fff; font-size: .8rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; min-width: 22px; text-align: start; transition: width .4s; }
+.dist-bar.top { background: #22a05a; box-shadow: 0 0 8px rgba(34,160,90,.5); }
