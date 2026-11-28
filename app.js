@@ -226,6 +226,7 @@ const App = {
       const offset = (first.getDay() + 1) % 7;
       const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
       let grid = '';
+      let monthPlayed = 0, monthPerfect = 0, monthScore = 0;
       ['س','ح','ن','ث','ر','خ','ج'].forEach(d => grid += '<div class="cal-day-name">' + d + '</div>');
       for (let i = 0; i < offset; i++) grid += '<div></div>';
       for (let d = 1; d <= daysInMonth; d++) {
@@ -235,11 +236,23 @@ const App = {
         const dayData = Store.data.days[key] || {};
         const played = GAMES.filter(g => dayData[g.id]).length;
         const wonAll = played === GAMES.length && GAMES.every(g => dayData[g.id].won);
+        if (!future && played > 0) {
+          monthPlayed++;
+          if (wonAll) monthPerfect++;
+          GAMES.forEach(g => { if (dayData[g.id]) monthScore += dayData[g.id].score || 0; });
+        }
         const isToday = key === Daily.todayKey();
         let heat = '';
         if (!future && played > 0) heat = ' heat-' + Math.min(played, 5) + (wonAll ? ' perfect' : '');
         grid += '<button class="cal-day' + (isToday ? ' today' : '') + heat + '" data-key="' + key + '"' + (future ? ' disabled' : '') + '>' + AR.toArDigits(d) + (wonAll ? '<span class="perfect-star">★</span>' : '') + '</button>';
       }
+      const summary = monthPlayed > 0
+        ? '<div class="cal-summary">' +
+          '<span>📅 لعبت <b>' + AR.toArDigits(monthPlayed) + '</b> ' + (monthPlayed === 1 ? 'يوم' : monthPlayed === 2 ? 'يومين' : monthPlayed <= 10 ? 'أيام' : 'يومًا') + '</span>' +
+          '<span>★ مثالية <b>' + AR.toArDigits(monthPerfect) + '</b></span>' +
+          '<span>⭐ <b>' + AR.toArDigits(monthScore) + '</b> نقطة</span>' +
+          '</div>'
+        : '';
       openModal(
         '<h2>🗓️ الأرشيف</h2>' +
         '<div class="cal-head">' +
@@ -247,7 +260,7 @@ const App = {
           '<div class="cal-title">' + months[m] + ' ' + AR.toArDigits(y) + '</div>' +
           '<button id="cal-next" aria-label="الشهر التالي">←</button>' +
         '</div>' +
-        '<div class="cal-grid">' + grid + '</div>' +
+        '<div class="cal-grid">' + grid + '</div>' + summary +
         '<div class="result-sub" style="text-align:center;margin-top:8px">كلما اشتدّ خضار اليوم زاد عدد الألعاب التي لعبتها فيه — ★ فزت بها كلها</div>'
       );
       document.getElementById('cal-prev').onclick = () => { m--; if (m < 0) { m = 11; y--; } draw(); };

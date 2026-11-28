@@ -503,3 +503,7 @@ html, body {
 .dist-bar-wrap { flex: 1; background: rgba(255,255,255,.06); border-radius: 6px; overflow: hidden; }
 .dist-bar { background: #3e8948; color: #fff; font-size: .8rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; min-width: 22px; text-align: start; transition: width .4s; }
 .dist-bar.top { background: #22a05a; box-shadow: 0 0 8px rgba(34,160,90,.5); }
+
+/* ملخص الشهر في الأرشيف */
+.cal-summary { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; padding: 8px 10px; background: rgba(255,255,255,.05); border-radius: 10px; font-size: .9rem; color: var(--muted, #8aa); }
+.cal-summary b { color: var(--fg, #fff); }
