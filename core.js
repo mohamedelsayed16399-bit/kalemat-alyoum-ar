@@ -237,3 +237,19 @@ const FX = {
     setTimeout(() => wrap.remove(), 3400);
   }
 };
+
+// الجولة 6 — تحدي صديق برابط
+const Challenge = {
+  make(name, total, dateKey) {
+    const payload = JSON.stringify({ n: String(name || 'صديقك').slice(0, 20), t: total | 0, d: dateKey });
+    return btoa(unescape(encodeURIComponent(payload))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  },
+  parse(s) {
+    try {
+      const o = JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')))));
+      if (!o || typeof o.n !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.d || '')) return null;
+      return { n: o.n.slice(0, 20), t: o.t | 0, d: o.d };
+    } catch (e) { return null; }
+  },
+  current: null
+};

@@ -37,19 +37,48 @@ const App = {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
-    // أول زيارة: أظهر المساعدة
-    if (!Store.data.seenHelp) {
+    // تحدي صديق عبر رابط ?ch=
+    const chParam = new URLSearchParams(location.search).get('ch');
+    const ch = chParam && Challenge.parse(chParam);
+    if (ch && ch.d <= Daily.todayKey()) {
+      history.replaceState(null, '', location.pathname);
+      this.offerChallenge(ch);
+    } else if (!Store.data.seenHelp) {
+      // أول زيارة: أظهر المساعدة
       this.showHelp();
       Store.data.seenHelp = true;
       Store.save();
     }
   },
 
+  offerChallenge(ch) {
+    openModal('<h2>⚔️ تحدٍّ وصلك!</h2>' +
+      '<div class="help-sec" style="text-align:center">' +
+        '<p style="font-size:1.1rem;font-weight:800">' + ch.n.replace(/</g, '&lt;') + ' تحداك في يوم ' + AR.formatDate(Daily.parse(ch.d)) + '</p>' +
+        '<p>مجموعه: <b>' + AR.toArDigits(ch.t) + ' نقطة</b> — العب نفس تحدي ذلك اليوم وقارن نتيجتك به.</p>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-top:14px">' +
+        '<button class="btn" id="ch-accept">⚔️ اقبل التحدي</button>' +
+        '<button class="btn ghost" id="ch-decline">العب تحدي اليوم</button>' +
+      '</div>');
+    document.getElementById('ch-accept').onclick = () => {
+      Challenge.current = ch;
+      this.dateKey = ch.d;
+      this.renderDateLine();
+      this.renderTabs();
+      this.open('wordle');
+      closeModal();
+      toast('⚔️ قبلت تحدي ' + ch.n);
+    };
+    document.getElementById('ch-decline').onclick = () => closeModal();
+  },
+
   renderDateLine() {
     const d = Daily.parse(this.dateKey);
     const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-    document.getElementById('date-line').textContent =
-      days[d.getDay()] + '، ' + AR.formatDate(d) + (this.isArchive() ? ' (من الأرشيف)' : '');
+    let label = days[d.getDay()] + '، ' + AR.formatDate(d) + (this.isArchive() ? ' (من الأرشيف)' : '');
+    if (Challenge.current && Challenge.current.d === this.dateKey) label = '⚔️ تحدٍ من ' + Challenge.current.n + ' — ' + label;
+    document.getElementById('date-line').textContent = label;
     const cd = document.getElementById('countdown');
     if (cd) {
       if (this.isArchive()) { cd.style.display = 'none'; }
@@ -222,6 +251,11 @@ const App = {
       else text += g.ico + ' ' + g.name + ': ' + AR.toArDigits(st.found) + '/' + AR.toArDigits(st.target) + ' ' + AR.grade(st.found / st.target) + '\n';
     });
     text += '⭐ المجموع: ' + AR.toArDigits(total) + ' نقطة\n';
+    if (Challenge.current && Challenge.current.d === dateKey) {
+      const c = Challenge.current;
+      text += '⚔️ أنا ' + AR.toArDigits(total) + ' نقطة ضد ' + c.n + ' (' + AR.toArDigits(c.t) + ') — ' +
+        (total > c.t ? 'غلبته! 🏆' : total < c.t ? 'غلبني هذه المرة 😤' : 'تعادلنا! 🤝') + '\n';
+    }
     const streaks = GAMES.map(g => Store.stats(g.id).streak).filter(s => s > 0);
     if (streaks.length) text += '🔥 أفضل سلسلة حالية: ' + AR.toArDigits(Math.max(...streaks)) + ' يوم\n';
     text += 'العب معي: https://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
@@ -231,9 +265,21 @@ const App = {
       '<div class="btn-row" style="margin-top:14px">' +
         '<button class="btn" id="sa-share">📤 شارك البطاقة</button>' +
         '<button class="btn ghost" id="sa-close">إغلاق</button>' +
+      '</div>' +
+      '<div class="challenge-box">' +
+        '<b>⚔️ تحدَّ صديقا:</b> أرسل له رابطا يلعب فيه نفس يومك ويقارن نتيجته بك.' +
+        '<div class="btn-row" style="margin-top:8px">' +
+          '<input id="sa-name" class="name-input" maxlength="20" placeholder="اسمك (يظهر لصديقك)">' +
+          '<button class="btn ghost" id="sa-challenge">إنشاء رابط التحدي</button>' +
+        '</div>' +
       '</div>');
     document.getElementById('sa-share').onclick = () => shareOrCopy(text);
     document.getElementById('sa-close').onclick = () => closeModal();
+    document.getElementById('sa-challenge').onclick = () => {
+      const name = (document.getElementById('sa-name').value || '').trim() || 'صديقك';
+      const link = 'https://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/?ch=' + Challenge.make(name, total, dateKey);
+      shareOrCopy('⚔️ أتحداك في كلمات اليوم!\nمجموعي ' + AR.toArDigits(total) + ' نقطة في يوم ' + AR.formatDate(Daily.parse(dateKey)) + '. هل تغلبني؟\n' + link);
+    };
   }
 };
 

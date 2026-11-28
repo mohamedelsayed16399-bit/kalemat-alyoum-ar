@@ -432,3 +432,7 @@ html, body {
 
 /* الجولة 5 — بطاقة نتيجة اليوم */
 .share-card { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-weight: 700; line-height: 1.9; font-size: .95rem; letter-spacing: 1px; }
+
+/* الجولة 6 — تحدي صديق */
+.challenge-box { margin-top: 14px; padding: 12px; border: 1px dashed var(--accent); border-radius: 12px; font-size: .9rem; line-height: 1.7; }
+.name-input { flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font-family: inherit; font-size: .95rem; }
