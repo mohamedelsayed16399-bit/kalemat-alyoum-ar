@@ -212,5 +212,13 @@
     return head + '\n' + lines.join('\n') + '\nhttps://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
   }
 
-  window.GameWordle = { id: ID, render, shareText };
+  function grid(dateKey) {
+    const st = stateFor(dateKey);
+    const solution = solutionFor(dateKey);
+    return st.guesses.map(g =>
+      wordleFeedback(g, solution).map(f => f === 'correct' ? '🟩' : f === 'present' ? '🟨' : '⬛').join('')
+    );
+  }
+
+  window.GameWordle = { id: ID, render, shareText, grid };
 })();

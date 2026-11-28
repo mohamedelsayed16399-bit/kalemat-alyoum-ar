@@ -206,17 +206,34 @@ const App = {
       return;
     }
     let text = 'كلمات اليوم 🌟 ' + AR.formatDate(Daily.parse(dateKey)) + '\n';
+    let total = 0;
     GAMES.forEach(g => {
       const st = day[g.id];
       if (!st) { text += g.ico + ' ' + g.name + ': لم تُلعب\n'; return; }
-      if (g.id === 'wordle') text += g.ico + ' كلمة اليوم: ' + (st.won ? AR.toArDigits(st.tries) + '/٦ ✅' : 'خسرت ❌') + '\n';
-      else if (g.id === 'define' || g.id === 'missing') text += g.ico + ' ' + g.name + ': ' + AR.toArDigits(st.correct) + '/٥\n';
-      else text += g.ico + ' ' + g.name + ': ' + AR.toArDigits(st.found) + ' كلمة\n';
+      total += st.score || 0;
+      if (g.id === 'wordle') {
+        text += g.ico + ' كلمة اليوم: ' + (st.won ? AR.toArDigits(st.tries) + '/٦ ✅' : '✗/٦ ❌') + '\n';
+        if (window.GameWordle && GameWordle.grid) {
+          const lines = GameWordle.grid(dateKey);
+          if (lines.length) text += lines.join('\n') + '\n';
+        }
+      }
+      else if (g.id === 'define' || g.id === 'missing') text += g.ico + ' ' + g.name + ': ' + AR.toArDigits(st.correct) + '/٥ ' + AR.grade(st.correct / 5) + '\n';
+      else text += g.ico + ' ' + g.name + ': ' + AR.toArDigits(st.found) + '/' + AR.toArDigits(st.target) + ' ' + AR.grade(st.found / st.target) + '\n';
     });
+    text += '⭐ المجموع: ' + AR.toArDigits(total) + ' نقطة\n';
     const streaks = GAMES.map(g => Store.stats(g.id).streak).filter(s => s > 0);
     if (streaks.length) text += '🔥 أفضل سلسلة حالية: ' + AR.toArDigits(Math.max(...streaks)) + ' يوم\n';
     text += 'العب معي: https://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
-    shareOrCopy(text);
+    const esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    openModal('<h2>📋 بطاقة نتيجة اليوم</h2>' +
+      '<div class="share-card">' + esc.replace(/\n/g, '<br>') + '</div>' +
+      '<div class="btn-row" style="margin-top:14px">' +
+        '<button class="btn" id="sa-share">📤 شارك البطاقة</button>' +
+        '<button class="btn ghost" id="sa-close">إغلاق</button>' +
+      '</div>');
+    document.getElementById('sa-share').onclick = () => shareOrCopy(text);
+    document.getElementById('sa-close').onclick = () => closeModal();
   }
 };
 
