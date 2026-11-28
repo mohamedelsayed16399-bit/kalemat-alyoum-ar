@@ -178,6 +178,7 @@ function recordResult(gameId, dateKey, won, score, extra) {
   const day = Store.day(dateKey);
   day[gameId] = Object.assign({ won: !!won, score: score || 0 }, extra || {});
   Store.save();
+  if (window.onGameResult) window.onGameResult(gameId, dateKey, won, extra);
   if (dateKey !== Daily.todayKey()) return;
   const st = Store.stats(gameId);
   st.played++;
@@ -253,3 +254,29 @@ const Challenge = {
   },
   current: null
 };
+
+// الجولة 7 — الأوسمة والإنجازات
+const BADGES = [
+  { id: 'first-win',  ico: '🎉', name: 'أول انتصار',      desc: 'افز بأي لعبة',                    chk: c => c.won },
+  { id: 'wordle-1',   ico: '🎯', name: 'من أول محاولة',   desc: 'احزر كلمة اليوم من المحاولة الأولى', chk: c => c.gameId === 'wordle' && c.won && c.extra.tries === 1 },
+  { id: 'perfect-5',  ico: '🧠', name: 'علامة كاملة',     desc: '٥/٥ في من الوصف أو الحرف الناقص',   chk: c => (c.gameId === 'define' || c.gameId === 'missing') && c.extra.correct === 5 },
+  { id: 'anagram-10', ico: '🧩', name: 'محرك الكلمات',    desc: 'كوّن ١٠ كلمات أو أكثر في كوّن كلمات', chk: c => c.gameId === 'anagram' && c.extra.found >= 10 },
+  { id: 'all-4',      ico: '🌟', name: 'الرباعية الكاملة', desc: 'افز بالألعاب الأربع في يوم واحد',    chk: c => GAMES.every(g => { const d = Store.day(c.dateKey)[g.id]; return d && d.won; }) },
+  { id: 'day-20',     ico: '⭐', name: 'جامع النقاط',     desc: 'اجمع ٢٠ نقطة في يوم واحد',          chk: c => GAMES.reduce((s, g) => { const d = Store.day(c.dateKey)[g.id]; return s + (d ? d.score || 0 : 0); }, 0) >= 20 },
+  { id: 'streak-7',   ico: '🔥', name: 'أسبوع كامل',      desc: 'سلسلة ٧ أيام في أي لعبة',            chk: c => GAMES.some(g => Store.stats(g.id).streak >= 7) },
+  { id: 'streak-30',  ico: '👑', name: 'شهر كامل',        desc: 'سلسلة ٣٠ يوما في أي لعبة',           chk: c => GAMES.some(g => Store.stats(g.id).streak >= 30) }
+];
+
+function checkNewBadges(gameId, dateKey, won, extra) {
+  if (!Store.data.badges) Store.data.badges = {};
+  const ctx = { gameId, dateKey, won, extra: extra || {} };
+  const fresh = [];
+  BADGES.forEach(b => {
+    if (!Store.data.badges[b.id] && b.chk(ctx)) {
+      Store.data.badges[b.id] = dateKey;
+      fresh.push(b);
+    }
+  });
+  if (fresh.length) Store.save();
+  return fresh;
+}

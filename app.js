@@ -156,7 +156,16 @@ const App = {
           '<div class="stat-box"><div class="n">' + AR.toArDigits(s.bestStreak) + '</div><div class="l">أفضل سلسلة</div></div>' +
         '</div></div>';
     });
-    openModal('<h2>📊 إحصائياتك</h2>' + rows +
+    const earned = Store.data.badges || {};
+    const bRows = '<div class="help-sec"><h3>🏅 الأوسمة</h3><div class="badge-grid">' +
+      BADGES.map(b => {
+        const got = earned[b.id];
+        return '<div class="badge ' + (got ? 'got' : 'locked') + '">' +
+          '<div class="b-ico">' + (got ? b.ico : '🔒') + '</div>' +
+          '<div class="b-name">' + b.name + '</div>' +
+          '<div class="b-desc">' + b.desc + '</div></div>';
+      }).join('') + '</div></div>';
+    openModal('<h2>📊 إحصائياتك</h2>' + rows + bRows +
       '<div class="result-sub" style="text-align:center">تُحفظ النتائج على جهازك فقط</div>');
   },
 
@@ -285,3 +294,21 @@ const App = {
 
 window.App = App;
 document.addEventListener('DOMContentLoaded', () => App.init());
+
+// الجولة 7 — إظهار الأوسمة الجديدة
+window.onGameResult = function (gameId, dateKey, won, extra) {
+  const fresh = checkNewBadges(gameId, dateKey, won, extra || {});
+  if (!fresh.length) return;
+  setTimeout(() => {
+    FX.celebrate();
+    openModal('<h2>🏅 إنجاز جديد!</h2>' +
+      fresh.map(b =>
+        '<div class="badge-unlock">' +
+          '<div class="b-ico">' + b.ico + '</div>' +
+          '<div><div class="b-name">' + b.name + '</div>' +
+          '<div class="b-desc">' + b.desc + '</div></div>' +
+        '</div>').join('') +
+      '<div class="btn-row" style="margin-top:14px"><button class="btn" id="bd-ok">رائع!</button></div>');
+    document.getElementById('bd-ok').onclick = () => closeModal();
+  }, 1600);
+};

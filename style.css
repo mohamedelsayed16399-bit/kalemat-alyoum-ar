@@ -436,3 +436,17 @@ html, body {
 /* الجولة 6 — تحدي صديق */
 .challenge-box { margin-top: 14px; padding: 12px; border: 1px dashed var(--accent); border-radius: 12px; font-size: .9rem; line-height: 1.7; }
 .name-input { flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font-family: inherit; font-size: .95rem; }
+
+/* الجولة 7 — الأوسمة */
+.badge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.badge { text-align: center; padding: 10px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); }
+.badge.locked { opacity: .45; }
+.badge.got { border-color: var(--accent); }
+.badge .b-ico { font-size: 1.4rem; }
+.badge .b-name { font-weight: 800; font-size: .78rem; margin-top: 4px; }
+.badge .b-desc { font-size: .68rem; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.badge-unlock { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; margin-bottom: 8px; background: var(--bg2); }
+.badge-unlock .b-ico { font-size: 2rem; }
+.badge-unlock .b-name { font-weight: 800; font-size: 1.05rem; }
+.badge-unlock .b-desc { color: var(--muted); font-size: .85rem; }
+@media (max-width: 420px) { .badge-grid { grid-template-columns: repeat(2, 1fr); } }
