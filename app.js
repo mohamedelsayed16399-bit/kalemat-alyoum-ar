@@ -167,7 +167,22 @@ const App = {
           '<div class="b-name">' + b.name + '</div>' +
           '<div class="b-desc">' + b.desc + '</div></div>';
       }).join('') + '</div></div>';
-    openModal('<h2>📊 إحصائياتك</h2>' + rows + bRows +
+    // أرصدة التدريب الحر
+    const pr = Store.data.practiceGames || {};
+    const prW = Store.data.practice || null; // رصيد ووردل من الجولة 13
+    let prRows = '';
+    GAMES.forEach(g => {
+      const rec = pr[g.id];
+      const wins = (rec ? rec.w : 0) + (g.id === 'wordle' && prW ? prW.w : 0);
+      const plays = (rec ? rec.p : 0) + (g.id === 'wordle' && prW ? prW.p : 0);
+      if (plays > 0) {
+        prRows += '<div class="stat-box"><div class="n">' + AR.toArDigits(wins) + '/' + AR.toArDigits(plays) + '</div><div class="l">' + g.ico + ' ' + g.name + '</div></div>';
+      }
+    });
+    const prSec = prRows
+      ? '<div class="help-sec"><h3>🎯 التدريب الحر (فوز/جولات)</h3><div class="stat-grid">' + prRows + '</div></div>'
+      : '';
+    openModal('<h2>📊 إحصائياتك</h2>' + rows + prSec + bRows +
       '<div class="result-sub" style="text-align:center">تُحفظ النتائج على جهازك فقط</div>');
   },
 
