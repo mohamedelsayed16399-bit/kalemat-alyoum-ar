@@ -490,3 +490,7 @@ html, body {
   .key.wide { max-width: 60px; }
   .kb-row { gap: 3px; }
 }
+
+/* الجولة 13 — وضع التدريب */
+.practice-link { margin-top: 10px; text-align: center; }
+.btn.small { padding: 6px 14px; font-size: .85rem; }

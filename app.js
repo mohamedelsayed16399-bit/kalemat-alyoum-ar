@@ -82,7 +82,7 @@ const App = {
     document.getElementById('date-line').textContent = label;
     const cd = document.getElementById('countdown');
     if (cd) {
-      if (this.isArchive()) { cd.style.display = 'none'; }
+      if (this.isArchive()) { cd.style.display = 'none'; clearInterval(this._cdT); }
       else {
         cd.style.display = '';
         const tick = () => { cd.textContent = '⏳ تحدٍ جديد بعد ' + nextDayCountdown(); };

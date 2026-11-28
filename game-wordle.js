@@ -30,7 +30,10 @@
         '<div class="board" id="board"></div>' +
         '<div class="kb" id="kb"></div>' +
         '<div class="btn-row" id="w-actions"></div>' +
+        '<div class="practice-link"><button class="btn ghost small" id="w-practice">🎯 وضع التدريب — بلا تأثير على سلسلتك</button></div>' +
       '</div>';
+
+    area.querySelector('#w-practice').onclick = () => practice(area, dateKey);
 
     const board = area.querySelector('#board');
     for (let r = 0; r < 6; r++) {
@@ -220,5 +223,202 @@
     );
   }
 
-  window.GameWordle = { id: ID, render, shareText, grid };
+  // وضع التدريب: كلمات عشوائية بلا حدود، لا تمس نتيجة اليوم ولا السلسلة
+  function practice(area, dateKey) {
+    const todaysSolution = solutionFor(dateKey);
+    if (!Store.data.practice) Store.data.practice = { p: 0, w: 0 };
+
+    let solution = '';
+    let guesses = [];
+    let status = 'playing';
+    let cur = '';
+    const keyStates = {};
+
+    function newWord() {
+      const pool = Dict.five();
+      do { solution = pool[Math.floor(Math.random() * pool.length)]; }
+      while (pool.length > 1 && solution === todaysSolution);
+      guesses = [];
+      status = 'playing';
+      cur = '';
+      Object.keys(keyStates).forEach(k => delete keyStates[k]);
+      draw();
+    }
+
+    function draw() {
+      const pr = Store.data.practice;
+      area.innerHTML =
+        '<div class="panel">' +
+          '<h2>وضع التدريب 🎯</h2>' +
+          '<div class="sub">كلمات عشوائية بلا حدود — لا تؤثر على سلسلتك. رصيدك: ' + AR.toArDigits(pr.w) + ' فوز من ' + AR.toArDigits(pr.p) + '</div>' +
+          '<div class="board" id="p-board"></div>' +
+          '<div class="kb" id="p-kb"></div>' +
+          '<div class="btn-row" id="p-actions"></div>' +
+          '<div class="practice-link"><button class="btn ghost small" id="p-back">العودة لكلمة اليوم ←</button></div>' +
+        '</div>';
+
+      const board = area.querySelector('#p-board');
+      for (let r = 0; r < 6; r++) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        for (let c = 0; c < 5; c++) {
+          const tile = document.createElement('div');
+          tile.className = 'tile';
+          row.appendChild(tile);
+        }
+        board.appendChild(row);
+      }
+
+      function paintRow(r, guess, fb) {
+        const row = board.children[r];
+        AR.letters(guess).forEach((ch, i) => {
+          const tile = row.children[i];
+          tile.textContent = ch;
+          tile.classList.add('filled');
+          if (fb) {
+            const apply = () => { tile.classList.add(fb[i], 'reveal'); };
+            setTimeout(apply, i * 130);
+          }
+        });
+      }
+      function updateKbStates(guess, fb) {
+        AR.letters(guess).forEach((ch, i) => {
+          const prev = keyStates[ch];
+          if (prev === 'correct') return;
+          if (prev === 'present' && fb[i] !== 'correct') return;
+          keyStates[ch] = fb[i];
+        });
+      }
+      function paintKb() {
+        area.querySelectorAll('.key[data-ch]').forEach(k => {
+          const stt = keyStates[k.dataset.ch];
+          if (stt) k.classList.add(stt);
+        });
+      }
+
+      const kb = area.querySelector('#p-kb');
+      KB.forEach(rowLetters => {
+        const row = document.createElement('div');
+        row.className = 'kb-row';
+        rowLetters.forEach(ch => {
+          const b = document.createElement('button');
+          b.className = 'key';
+          b.dataset.ch = ch;
+          b.textContent = ch;
+          b.onclick = () => type(ch);
+          row.appendChild(b);
+        });
+        kb.appendChild(row);
+      });
+      const lastRow = kb.lastChild;
+      const enter = document.createElement('button');
+      enter.className = 'key wide';
+      enter.textContent = 'إدخال';
+      enter.onclick = submit;
+      const del = document.createElement('button');
+      del.className = 'key wide';
+      del.textContent = 'مسح ⌫';
+      del.onclick = erase;
+      lastRow.appendChild(enter);
+      lastRow.appendChild(del);
+
+      // إعادة رسم ما سبق من الجولة الحالية
+      guesses.forEach((g, r) => {
+        const fb = wordleFeedback(g, solution);
+        const row = board.children[r];
+        AR.letters(g).forEach((ch, i) => {
+          const tile = row.children[i];
+          tile.textContent = ch;
+          tile.classList.add('filled', fb[i]);
+        });
+      });
+      paintKb();
+
+      function curRowEl() { return board.children[guesses.length]; }
+      function type(ch) {
+        if (status !== 'playing') return;
+        if (AR.len(cur) >= 5) return;
+        Sfx.play('tap');
+        cur += ch;
+        const i = AR.len(cur) - 1;
+        curRowEl().children[i].textContent = ch;
+        curRowEl().children[i].classList.add('filled');
+      }
+      function erase() {
+        if (status !== 'playing') return;
+        if (!cur) return;
+        cur = AR.letters(cur).slice(0, -1).join('');
+        const i = AR.len(cur);
+        curRowEl().children[i].textContent = '';
+        curRowEl().children[i].classList.remove('filled');
+      }
+      function shakeRow() {
+        const row = curRowEl();
+        row.classList.add('shake');
+        setTimeout(() => row.classList.remove('shake'), 450);
+      }
+      function submit() {
+        if (status !== 'playing') return;
+        if (AR.len(cur) < 5) { toast('أكمل الخمسة حروف'); shakeRow(); return; }
+        const guess = AR.norm(cur);
+        if (!Dict.has(guess)) { toast('الكلمة غير موجودة في القاموس'); shakeRow(); Sfx.play('bad'); return; }
+        const r = guesses.length;
+        guesses.push(guess);
+        cur = '';
+        const fb = wordleFeedback(guess, solution);
+        paintRow(r, guess, fb);
+        updateKbStates(guess, fb);
+        setTimeout(paintKb, 5 * 130);
+        if (guess === solution) {
+          status = 'won';
+          Store.data.practice.p++;
+          Store.data.practice.w++;
+          Store.save();
+          Sfx.play('win');
+          FX.celebrate();
+          setTimeout(() => endScreen(true), 6 * 130 + 300);
+        } else if (guesses.length >= 6) {
+          status = 'lost';
+          Store.data.practice.p++;
+          Store.save();
+          Sfx.play('lose');
+          setTimeout(() => endScreen(false), 6 * 130 + 300);
+        }
+      }
+      function endScreen(won) {
+        const act = area.querySelector('#p-actions');
+        act.innerHTML =
+          '<div style="text-align:center;width:100%">' +
+            '<div class="result-emoji">' + (won ? '🎉' : '💡') + '</div>' +
+            '<div class="result-title">' + (won ? 'أحسنت!' : 'الكلمة كانت: ' + solution) + '</div>' +
+            '<div class="btn-row">' +
+              '<button class="btn" id="p-again">🔄 كلمة جديدة</button>' +
+              '<button class="btn ghost" id="p-back2">كلمة اليوم ←</button>' +
+            '</div>' +
+          '</div>';
+        act.querySelector('#p-again').onclick = newWord;
+        act.querySelector('#p-back2').onclick = backToDaily;
+      }
+
+      if (status !== 'playing') endScreen(status === 'won');
+
+      area.querySelector('#p-back').onclick = backToDaily;
+
+      document.onkeydown = (e) => {
+        if (!area.isConnected) return;
+        if (e.key === 'Enter') submit();
+        else if (e.key === 'Backspace') erase();
+        else {
+          const ch = AR.norm(e.key);
+          if (/^[اأإآء-ي]$/.test(e.key)) type(ch);
+        }
+      };
+    }
+
+    function backToDaily() { render(area, dateKey, false); }
+
+    newWord();
+  }
+
+  window.GameWordle = { id: ID, render, shareText, grid, practice };
 })();
