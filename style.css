@@ -420,3 +420,12 @@ html, body {
 @media (min-height: 760px) {
   .tile { width: 58px; height: 62px; }
 }
+
+/* الجولة 4 — قصاصات الاحتفال */
+.fx-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+.fx-confetti i { position: absolute; top: -14px; width: 9px; height: 14px; opacity: 0; animation: fx-fall linear forwards; }
+@keyframes fx-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+}

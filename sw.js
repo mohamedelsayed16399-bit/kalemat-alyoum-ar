@@ -1,4 +1,4 @@
-const CACHE = 'kalemat-v3';
+const CACHE = 'kalemat-v4';
 const ASSETS = [
   './',
   './index.html',

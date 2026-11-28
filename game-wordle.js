@@ -151,6 +151,7 @@
       if (guess === solution) {
         st.status = 'won';
         Sfx.play('win');
+        FX.celebrate();
         recordResult(ID, dateKey, true, 7 - st.guesses.length, { tries: st.guesses.length });
         setTimeout(() => endScreen(true), 6 * 130 + 300);
       } else if (st.guesses.length >= 6) {

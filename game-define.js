@@ -85,14 +85,14 @@
 
     function finish() {
       const won = score >= 3;
-      if (!done) Sfx.play(won ? 'win' : 'lose');
+      if (!done) { Sfx.play(won ? 'win' : 'lose'); if (won) FX.celebrate(); }
       recordResult(ID, dateKey, won, score, { correct: score, of: ROUNDS });
       area.innerHTML =
         '<div class="panel">' +
           '<h2>من الوصف 📖</h2>' +
           '<div class="result-emoji">' + (score === 5 ? '🏆' : won ? '🎉' : '📚') + '</div>' +
           '<div class="result-title">' + AR.toArDigits(score) + ' من ' + AR.toArDigits(ROUNDS) + ' إجابات صحيحة</div>' +
-          '<div class="result-sub">' + (score === 5 ? 'علامة كاملة! قاموس يمشي على الأرض 🧠' : won ? 'نتيجة طيبة!' : 'راجع التعريفات وحاول غدا') + '</div>' +
+          '<div class="result-sub">' + AR.grade(score / ROUNDS) + ' — ' + (score === 5 ? 'علامة كاملة! قاموس يمشي على الأرض 🧠' : won ? 'نتيجة طيبة!' : 'راجع التعريفات وحاول غدا') + '</div>' +
           '<div style="text-align:right;margin-top:12px">' +
             qs.map((q, k) =>
               '<div style="padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--bg2)">' +

@@ -209,3 +209,31 @@ function gamesDoneOn(dateKey) {
   const day = Store.data.days[dateKey] || {};
   return GAMES.filter(g => day[g.id]).length;
 }
+
+// الجولة 4 — لقب الأداء وقصاصات الاحتفال
+AR.grade = function (ratio) {
+  if (ratio >= 1) return 'أسطوري! 🏆';
+  if (ratio >= 0.8) return 'ممتاز! 🌟';
+  if (ratio >= 0.6) return 'أحسنت! 👏';
+  if (ratio >= 0.4) return 'جيد 👍';
+  return 'حاول مجددا 💪';
+};
+
+const FX = {
+  celebrate() {
+    const colors = ['#16a34a', '#eab308', '#0ea5e9', '#ef4444', '#a855f7', '#f97316'];
+    const wrap = document.createElement('div');
+    wrap.className = 'fx-confetti';
+    for (let i = 0; i < 48; i++) {
+      const p = document.createElement('i');
+      p.style.right = (Math.random() * 100) + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * 0.6) + 's';
+      p.style.animationDuration = (1.6 + Math.random() * 1.2) + 's';
+      if (i % 3 === 0) p.style.borderRadius = '50%';
+      wrap.appendChild(p);
+    }
+    document.body.appendChild(wrap);
+    setTimeout(() => wrap.remove(), 3400);
+  }
+};

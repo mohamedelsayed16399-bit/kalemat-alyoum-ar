@@ -127,12 +127,12 @@
       end.appendChild(finishBtn);
 
       function finish(won) {
-        if (!done) Sfx.play(won ? 'win' : 'lose');
+        if (!done) { Sfx.play(won ? 'win' : 'lose'); if (won) FX.celebrate(); }
         recordResult(ID, dateKey, won, found.length, { found: found.length, target, words: found });
         end.innerHTML =
           '<div style="text-align:center;width:100%">' +
             '<div class="result-emoji">' + (won ? '🏆' : '🧩') + '</div>' +
-            '<div class="result-title">' + (won ? 'فزت! كوّنت ' + AR.toArDigits(found.length) + ' كلمة' : 'كوّنت ' + AR.toArDigits(found.length) + ' من ' + AR.toArDigits(target)) + '</div>' +
+            '<div class="result-title">' + (won ? AR.grade(found.length / target) + ' كوّنت ' + AR.toArDigits(found.length) + ' كلمة' : 'كوّنت ' + AR.toArDigits(found.length) + ' من ' + AR.toArDigits(target)) + '</div>' +
             '<details style="margin-top:10px;text-align:right"><summary style="cursor:pointer;color:var(--accent);font-weight:700">كل الكلمات الممكنة (' + AR.toArDigits(puzzle.words.length) + ')</summary>' +
               '<div class="found-list" style="margin-top:8px">' +
                 puzzle.words.map(w => '<span class="found-word" style="' + (found.includes(w) ? '' : 'opacity:.45;border-color:var(--line);color:var(--muted)') + '">' + w + '</span>').join('') +

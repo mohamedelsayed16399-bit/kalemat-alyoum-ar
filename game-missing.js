@@ -100,14 +100,14 @@
 
     function finish() {
       const won = score >= 3;
-      if (!done) Sfx.play(won ? 'win' : 'lose');
+      if (!done) { Sfx.play(won ? 'win' : 'lose'); if (won) FX.celebrate(); }
       recordResult(ID, dateKey, won, score, { correct: score, of: ROUNDS });
       area.innerHTML =
         '<div class="panel">' +
           '<h2>الحرف الناقص 🔍</h2>' +
           '<div class="result-emoji">' + (score === 5 ? '🏆' : won ? '🎉' : '🔍') + '</div>' +
           '<div class="result-title">' + AR.toArDigits(score) + ' من ' + AR.toArDigits(ROUNDS) + ' صحيحة</div>' +
-          '<div class="result-sub">' + (score === 5 ? 'عين صقر! ما فاتك حرف 🦅' : won ? 'أداء قوي!' : 'تدرّب أكثر وستتحسن') + '</div>' +
+          '<div class="result-sub">' + AR.grade(score / ROUNDS) + ' — ' + (score === 5 ? 'عين صقر! ما فاتك حرف 🦅' : won ? 'أداء قوي!' : 'تدرّب أكثر وستتحسن') + '</div>' +
           '<div style="margin-top:12px;text-align:center;font-size:1.15rem;font-weight:800;line-height:2.2">' +
             qs.map((q, k) =>
               '<span style="color:' + (marks[k] ? 'var(--green)' : 'var(--red)') + ';margin:0 8px">' + q.word + '</span>'
