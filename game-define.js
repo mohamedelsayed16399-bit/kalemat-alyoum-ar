@@ -54,7 +54,10 @@
           dots() +
           '<div class="def-text">' + q.def + '</div>' +
           '<div class="options" id="opts"></div>' +
-          '<div class="practice-link"><button class="btn ghost small" id="d-practice">🎯 وضع التدريب</button></div>' +
+          '<div class="practice-link">' +
+            '<button class="btn ghost small" id="d-hint"' + (day[ID + 'h'] ? ' disabled' : '') + '>💡 ٥٠/٥٠ — مرة واحدة</button> ' +
+            '<button class="btn ghost small" id="d-practice">🎯 وضع التدريب</button>' +
+          '</div>' +
         '</div>';
       area.querySelector('#d-practice').onclick = () => practice(area, dateKey);
       const box = area.querySelector('#opts');
@@ -65,6 +68,20 @@
         b.onclick = () => answer(b, opt);
         box.appendChild(b);
       });
+      // وسيلة مساعدة ٥٠/٥٠: تحذف إجابتين خاطئتين، مرة واحدة في اليوم
+      const hintBtn = area.querySelector('#d-hint');
+      hintBtn.onclick = () => {
+        if (day[ID + 'h']) return;
+        const wrong = [...box.querySelectorAll('.opt')].filter(b => b.textContent !== q.answer && !b.disabled);
+        if (wrong.length < 2) return;
+        day[ID + 'h'] = true;
+        Store.save();
+        hintBtn.disabled = true;
+        for (let k = wrong.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [wrong[k], wrong[j]] = [wrong[j], wrong[k]]; }
+        wrong.slice(0, 2).forEach(b => { b.disabled = true; b.classList.add('dim'); });
+        toast('💡 حذفنا إجابتين خاطئتين');
+        Sfx.play('good');
+      };
     }
 
     function answer(btn, opt) {
