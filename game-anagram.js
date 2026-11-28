@@ -43,11 +43,24 @@
           '<div id="ana-meter">' + meter() + '</div>' +
           '<div class="found-list" id="found"></div>' +
           '<div class="btn-row" id="ana-end"></div>' +
-          (isPractice ? '' : '<div class="practice-link"><button class="btn ghost small" id="ana-practice">🎯 وضع التدريب</button></div>') +
+          (isPractice ? '' : '<div class="practice-link"><button class="btn ghost small" id="ana-hint"' + (day[ID + 'h'] ? ' disabled' : '') + '>💡 تلميح — مرة واحدة</button> <button class="btn ghost small" id="ana-practice">🎯 وضع التدريب</button></div>') +
         '</div>';
       if (!isPractice) {
         const pb = area.querySelector('#ana-practice');
         if (pb) pb.onclick = () => practice(area, dateKey);
+        // تلميح: يكشف أول حرف وطول كلمة لم تُكتشف، مرة واحدة في اليوم
+        const hintBtn = area.querySelector('#ana-hint');
+        if (hintBtn) hintBtn.onclick = () => {
+          if (day[ID + 'h']) return;
+          const remaining = puzzle.words.filter(w => !found.includes(w));
+          if (!remaining.length) return;
+          day[ID + 'h'] = true;
+          Store.save();
+          hintBtn.disabled = true;
+          const w = remaining[Math.floor(Math.random() * remaining.length)];
+          toast('💡 توجد كلمة من ' + AR.toArDigits(AR.len(w)) + ' أحرف تبدأ بـ «' + AR.letters(w)[0] + '»');
+          Sfx.play('good');
+        };
       }
 
       const hive = area.querySelector('#hive');
