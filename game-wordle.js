@@ -30,10 +30,33 @@
         '<div class="board" id="board"></div>' +
         '<div class="kb" id="kb"></div>' +
         '<div class="btn-row" id="w-actions"></div>' +
-        '<div class="practice-link"><button class="btn ghost small" id="w-practice">🎯 وضع التدريب — بلا تأثير على سلسلتك</button></div>' +
+        '<div class="practice-link">' +
+          '<button class="btn ghost small" id="w-hint">💡 تلميح — مرة واحدة</button> ' +
+          '<button class="btn ghost small" id="w-practice">🎯 وضع التدريب — بلا تأثير على سلسلتك</button>' +
+        '</div>' +
       '</div>';
 
     area.querySelector('#w-practice').onclick = () => practice(area, dateKey);
+
+    // تلميح اليوم: يكشف حرفًا واحدًا بموضعه، مرة واحدة في اليوم
+    const hintBtn = area.querySelector('#w-hint');
+    if (st.hint != null || st.status !== 'playing') hintBtn.disabled = true;
+    hintBtn.onclick = () => {
+      if (st.status !== 'playing' || st.hint != null) return;
+      const sol = AR.letters(solution);
+      const known = [false, false, false, false, false];
+      st.guesses.forEach(g => wordleFeedback(g, solution).forEach((f, i) => { if (f === 'correct') known[i] = true; }));
+      const cand = [0, 1, 2, 3, 4].filter(i => !known[i]);
+      if (!cand.length) return;
+      const i = cand[Math.floor(Math.random() * cand.length)];
+      st.hint = i;
+      Store.save();
+      hintBtn.disabled = true;
+      const ch = sol[i];
+      if (keyStates[ch] !== 'correct') { keyStates[ch] = 'correct'; paintKb(); }
+      toast('💡 الحرف رقم ' + AR.toArDigits(i + 1) + ' هو «' + ch + '»');
+      Sfx.play('good');
+    };
 
     const board = area.querySelector('#board');
     for (let r = 0; r < 6; r++) {
@@ -174,7 +197,7 @@
         '<div style="text-align:center;width:100%">' +
           '<div class="result-emoji">' + (won ? '🎉' : '💡') + '</div>' +
           '<div class="result-title">' + (won ? praise[tries] : 'الكلمة كانت: ' + solution) + '</div>' +
-          '<div class="result-sub">' + (won ? 'حللتها في ' + AR.toArDigits(tries) + ' من ٦ محاولات' : 'حظ أوفر غدا!') + '</div>' +
+          '<div class="result-sub">' + (won ? 'حللتها في ' + AR.toArDigits(tries) + ' من ٦ محاولات' + (st.hint != null ? ' — بمساعدة تلميح 💡' : '') : 'حظ أوفر غدا!') + '</div>' +
           '<div class="btn-row">' +
             '<button class="btn" id="w-share">📤 شارك النتيجة</button>' +
             '<button class="btn ghost" id="w-next">اللعبة التالية ←</button>' +
@@ -232,6 +255,7 @@
     let guesses = [];
     let status = 'playing';
     let cur = '';
+    let hintUsed = false;
     const keyStates = {};
 
     function newWord() {
@@ -241,6 +265,7 @@
       guesses = [];
       status = 'playing';
       cur = '';
+      hintUsed = false;
       Object.keys(keyStates).forEach(k => delete keyStates[k]);
       draw();
     }
@@ -254,7 +279,10 @@
           '<div class="board" id="p-board"></div>' +
           '<div class="kb" id="p-kb"></div>' +
           '<div class="btn-row" id="p-actions"></div>' +
-          '<div class="practice-link"><button class="btn ghost small" id="p-back">العودة لكلمة اليوم ←</button></div>' +
+          '<div class="practice-link">' +
+            '<button class="btn ghost small" id="p-hint">💡 تلميح — مرة واحدة</button> ' +
+            '<button class="btn ghost small" id="p-back">العودة لكلمة اليوم ←</button>' +
+          '</div>' +
         '</div>';
 
       const board = area.querySelector('#p-board');
@@ -401,6 +429,25 @@
       }
 
       if (status !== 'playing') endScreen(status === 'won');
+
+      // تلميح التدريب: حرف واحد بموضعه، مرة واحدة في الجولة
+      const hintBtn = area.querySelector('#p-hint');
+      if (hintUsed || status !== 'playing') hintBtn.disabled = true;
+      hintBtn.onclick = () => {
+        if (status !== 'playing' || hintUsed) return;
+        const sol = AR.letters(solution);
+        const known = [false, false, false, false, false];
+        guesses.forEach(g => wordleFeedback(g, solution).forEach((f, i) => { if (f === 'correct') known[i] = true; }));
+        const cand = [0, 1, 2, 3, 4].filter(i => !known[i]);
+        if (!cand.length) return;
+        hintUsed = true;
+        const i = cand[Math.floor(Math.random() * cand.length)];
+        hintBtn.disabled = true;
+        const ch = sol[i];
+        if (keyStates[ch] !== 'correct') { keyStates[ch] = 'correct'; paintKb(); }
+        toast('💡 الحرف رقم ' + AR.toArDigits(i + 1) + ' هو «' + ch + '»');
+        Sfx.play('good');
+      };
 
       area.querySelector('#p-back').onclick = backToDaily;
 
