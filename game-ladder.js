@@ -47,9 +47,9 @@
           '<span class="ladder-cell editable' + (k === sel ? ' sel' : '') + '" data-k="' + k + '">' + c + '</span>').join('') + '</div>';
       const kb = st.status !== 'playing' ? '' :
         '<div class="kb">' + KB.map(row =>
-          '<div class="kb-row">' + row.map(l => '<button class="kb-key" data-l="' + l + '">' + l + '</button>').join('') + '</div>'
+          '<div class="kb-row">' + row.map(l => '<button class="key" data-l="' + l + '">' + l + '</button>').join('') + '</div>'
         ).join('') +
-        '<div class="kb-row"><button class="kb-key wide" id="l-reset">مسح</button><button class="kb-key wide go" id="l-go">إدخال</button></div></div>';
+        '<div class="kb-row"><button class="key wide" id="l-reset">مسح</button><button class="key wide go" id="l-go">إدخال</button></div></div>';
       area.innerHTML =
         '<div class="panel">' +
           '<h2>سلم الكلمات 🪜</h2>' +
@@ -68,7 +68,7 @@
         area.querySelectorAll('.ladder-cell.editable').forEach(cell => {
           cell.onclick = () => { sel = +cell.dataset.k; paintInput(); };
         });
-        area.querySelectorAll('.kb-key[data-l]').forEach(btn => {
+        area.querySelectorAll('.key[data-l]').forEach(btn => {
           btn.onclick = () => {
             cur[sel] = btn.dataset.l;
             sel = Math.min(sel + 1, cur.length - 1);

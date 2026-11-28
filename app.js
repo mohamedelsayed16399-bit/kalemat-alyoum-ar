@@ -104,6 +104,7 @@ const App = {
       const b = document.createElement('button');
       b.className = 'tab' + (g.id === this.active ? ' active' : '');
       b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', g.id === this.active ? 'true' : 'false');
       const st = day[g.id];
       b.innerHTML = '<span class="t-ico">' + g.ico + '</span>' + g.name +
         (st ? (st.won ? '<span class="done-badge">✓</span>' : '<span class="score-badge">✗</span>') : '');

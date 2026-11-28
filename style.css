@@ -70,9 +70,14 @@ html, body {
 /* tabs */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
   padding: 8px 2px;
+}
+@media (max-width: 420px) {
+  .tabs { gap: 4px; }
+  .tab { font-size: .68rem; padding: 7px 1px 5px; }
+  .tab .t-ico { font-size: 1rem; }
 }
 .tab {
   border: 1px solid var(--line);
@@ -159,6 +164,8 @@ html, body {
 .kb { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .kb-row { display: flex; gap: 4px; justify-content: center; direction: rtl; }
 .key {
+  min-width: 0;
+  padding: 0;
   flex: 1;
   max-width: 44px;
   height: 52px;
@@ -476,3 +483,10 @@ html, body {
 .cal-day.perfect { box-shadow: 0 0 0 2px #eab308 inset; }
 .cal-day .perfect-star { position: absolute; top: 1px; left: 3px; font-size: .6rem; color: #eab308; }
 .cal-day { position: relative; }
+
+/* الجولة 10 — لوحة المفاتيح على الشاشات الصغيرة */
+@media (max-width: 420px) {
+  .key { height: 46px; font-size: 1rem; max-width: 40px; }
+  .key.wide { max-width: 60px; }
+  .kb-row { gap: 3px; }
+}
