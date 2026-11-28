@@ -73,7 +73,7 @@ const Dict = {
   all: [],
   byLen: {},
   init() {
-    const raw = [...WORDS5, ...WORDS5B, ...WORDS5C, ...WORDS5D, ...WORDS5E, ...WORDS4, ...WORDS3, ...WORDS6, ...DEFS.map(x => x.w)];
+    const raw = [...WORDS5, ...WORDS5B, ...WORDS5C, ...WORDS5D, ...WORDS5E, ...WORDS5F, ...WORDS4, ...WORDS3, ...WORDS6, ...DEFS.map(x => x.w)];
     this.all = [...new Set(raw.map(AR.norm))].filter(w => AR.len(w) >= 2);
     this.all.forEach(w => {
       const l = AR.len(w);
