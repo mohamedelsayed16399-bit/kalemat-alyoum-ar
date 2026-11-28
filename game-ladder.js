@@ -25,11 +25,19 @@
     return d === 1;
   }
 
-  function render(area, dateKey, isArchive) {
-    const pz = puzzleFor(dateKey);
-    const st = stateFor(dateKey);
-    const done = Store.day(dateKey)[ID];
+  function render(area, dateKey, isArchive, opts) {
+    const isPractice = !!(opts && opts.practice);
+    const pz = isPractice ? opts.puzzle : puzzleFor(dateKey);
+    const st = isPractice ? { words: [], status: 'playing' } : stateFor(dateKey);
+    const done = isPractice ? null : Store.day(dateKey)[ID];
     if (done && st.status === 'playing') st.status = done.won ? 'won' : 'lost';
+    function bumpPractice(won) {
+      if (!isPractice) return;
+      if (!Store.data.practiceGames) Store.data.practiceGames = {};
+      const pr = Store.data.practiceGames[ID] = Store.data.practiceGames[ID] || { p: 0, w: 0 };
+      pr.p++; if (won) pr.w++;
+      Store.save();
+    }
     const maxMoves = pz.n + 6;
     let cur = [...pz.s];
     let sel = 0;
@@ -52,7 +60,7 @@
         '<div class="kb-row"><button class="key wide" id="l-reset">مسح</button><button class="key wide go" id="l-go">إدخال</button></div></div>';
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>سلم الكلمات 🪜</h2>' +
+          (isPractice ? '<h2>التدريب: سلم الكلمات 🎯</h2>' : '<h2>سلم الكلمات 🪜</h2>') +
           '<div class="ladder-ends">' +
             '<div class="ladder-end"><div class="le-label">البداية</div><div class="le-word">' + pz.s + '</div></div>' +
             '<div class="ladder-arrow">↓</div>' +
@@ -61,7 +69,12 @@
           '<div class="ladder-info">غيّر <b>حرفا واحدا</b> في كل خطوة — أقل عدد: ' + AR.toArDigits(pz.n) + ' خطوات — المتبقي: ' + AR.toArDigits(Math.max(0, maxMoves - st.words.length)) + '</div>' +
           '<div id="l-hist">' + hist + inputRow + '</div>' +
           kb +
+          (isPractice ? '' : '<div class="practice-link"><button class="btn ghost small" id="l-practice">🎯 وضع التدريب</button></div>') +
         '</div>';
+      if (!isPractice) {
+        const pb = area.querySelector('#l-practice');
+        if (pb) pb.onclick = () => practice(area, dateKey);
+      }
       if (st.status === 'playing') {
         cur = [...lastWord()];
         paintInput();
@@ -93,20 +106,22 @@
       if (!diff1(w, last)) { toast('غيّر حرفا واحدا فقط في كل خطوة'); shake(); Sfx.play('bad'); return; }
       if (!Dict.has(w)) { toast('الكلمة غير موجودة في القاموس'); shake(); Sfx.play('bad'); return; }
       st.words.push(w);
-      Store.save();
+      if (!isPractice) Store.save();
       if (w === pz.e) {
         st.status = 'won';
         const score = Math.max(1, 8 - (st.words.length - pz.n));
         Sfx.play('win');
         FX.celebrate();
-        recordResult(ID, dateKey, true, score, { moves: st.words.length, par: pz.n });
+        bumpPractice(true);
+        if (!isPractice) recordResult(ID, dateKey, true, score, { moves: st.words.length, par: pz.n });
         endScreen(true);
         return;
       }
       if (st.words.length >= maxMoves) {
         st.status = 'lost';
         Sfx.play('lose');
-        recordResult(ID, dateKey, false, 0, { moves: st.words.length, par: pz.n });
+        bumpPractice(false);
+        if (!isPractice) recordResult(ID, dateKey, false, 0, { moves: st.words.length, par: pz.n });
         endScreen(false);
         return;
       }
@@ -133,13 +148,23 @@
             ? (st.words.length === pz.n ? 'مسار مثالي! لم تخطئ خطوة 🎯' : 'الأقل الممكن: ' + AR.toArDigits(pz.n) + ' خطوات')
             : 'الكلمة الهدف كانت: ' + pz.e + ' — حظ أوفر غدا') + '</div>' +
           '<div class="btn-row">' +
-            '<button class="btn" id="l-share">📤 شارك النتيجة</button>' +
-            '<button class="btn ghost" id="l-next">اللعبة التالية ←</button>' +
+            (isPractice
+              ? '<button class="btn" id="l-again">🔄 لغز جديد</button>' +
+                '<button class="btn ghost" id="l-back">لعبة اليوم ←</button>'
+              : '<button class="btn" id="l-share">📤 شارك النتيجة</button>' +
+                '<button class="btn ghost" id="l-next">اللعبة التالية ←</button>' +
+                '<button class="btn ghost" id="l-practice2">🎯 تدريب</button>') +
           '</div>' +
         '</div>';
       host.appendChild(div);
-      div.querySelector('#l-share').onclick = () => shareOrCopy(shareText(dateKey));
-      div.querySelector('#l-next').onclick = () => App.nextGame(ID);
+      if (isPractice) {
+        div.querySelector('#l-again').onclick = () => practice(area, dateKey);
+        div.querySelector('#l-back').onclick = () => render(area, dateKey, false);
+      } else {
+        div.querySelector('#l-share').onclick = () => shareOrCopy(shareText(dateKey));
+        div.querySelector('#l-next').onclick = () => App.nextGame(ID);
+        div.querySelector('#l-practice2').onclick = () => practice(area, dateKey);
+      }
       App.refreshTabs();
     }
 
@@ -158,5 +183,11 @@
       '\nhttps://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
   }
 
-  window.GameLadder = { id: ID, render, shareText };
+  // وضع التدريب: لغز عشوائي بلا حدود، لا يمس نتيجة اليوم ولا السلسلة
+  function practice(area, dateKey) {
+    const puzzle = LADDERS[Math.floor(Math.random() * LADDERS.length)];
+    render(area, dateKey, false, { practice: true, puzzle });
+  }
+
+  window.GameLadder = { id: ID, render, shareText, practice };
 })();

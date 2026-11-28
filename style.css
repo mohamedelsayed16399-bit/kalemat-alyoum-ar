@@ -360,6 +360,7 @@ html, body {
 
 /* toast */
 .toast {
+  pointer-events: none;
   position: fixed;
   bottom: 84px;
   right: 50%;

@@ -6,12 +6,13 @@
     return Daily.pick(ANAGRAM_SETS, dateKey, 3);
   }
 
-  function render(area, dateKey, isArchive) {
-    const puzzle = setFor(dateKey);
+  function render(area, dateKey, isArchive, opts) {
+    const isPractice = !!(opts && opts.practice);
+    const puzzle = isPractice ? opts.puzzle : setFor(dateKey);
     const letters = AR.letters(puzzle.l);
     const target = Math.max(6, Math.round(puzzle.words.length * 0.5));
-    const day = Store.day(dateKey);
-    const done = day[ID];
+    const day = isPractice ? {} : Store.day(dateKey);
+    const done = isPractice ? null : day[ID];
     let found = done ? (done.words || []) : [];
     let cur = '';
 
@@ -26,8 +27,11 @@
     function paint() {
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>كوّن كلمات 🧩 <span class="streak-pill">🔥 ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
-          '<div class="sub">كوّن كلمات صحيحة من ٣ أحرف فأكثر باستخدام هذه الأحرف — كل حرف يستخدم مرة واحدة في الكلمة</div>' +
+          (isPractice
+            ? '<h2>التدريب: كوّن كلمات 🎯</h2>' +
+              '<div class="sub">أحرف عشوائية بلا تأثير على سلسلتك — كل حرف يستخدم مرة واحدة في الكلمة</div>'
+            : '<h2>كوّن كلمات 🧩 <span class="streak-pill">🔥 ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
+              '<div class="sub">كوّن كلمات صحيحة من ٣ أحرف فأكثر باستخدام هذه الأحرف — كل حرف يستخدم مرة واحدة في الكلمة</div>') +
           '<div class="hive" id="hive"></div>' +
           '<div class="ana-input" id="ana-cur">&nbsp;</div>' +
           '<div class="btn-row">' +
@@ -39,7 +43,12 @@
           '<div id="ana-meter">' + meter() + '</div>' +
           '<div class="found-list" id="found"></div>' +
           '<div class="btn-row" id="ana-end"></div>' +
+          (isPractice ? '' : '<div class="practice-link"><button class="btn ghost small" id="ana-practice">🎯 وضع التدريب</button></div>') +
         '</div>';
+      if (!isPractice) {
+        const pb = area.querySelector('#ana-practice');
+        if (pb) pb.onclick = () => practice(area, dateKey);
+      }
 
       const hive = area.querySelector('#hive');
       const usedBtns = [];
@@ -97,7 +106,7 @@
         area.querySelector('#ana-cur').innerHTML = '&nbsp;';
         freeAll();
         refreshFound();
-        if (!done) {
+        if (!done && !isPractice) {
           day[ID + 'p'] = { words: found };
           Store.save();
         }
@@ -128,7 +137,14 @@
 
       function finish(won) {
         if (!done) { Sfx.play(won ? 'win' : 'lose'); if (won) FX.celebrate(); }
-        recordResult(ID, dateKey, won, found.length, { found: found.length, target, words: found });
+        if (isPractice) {
+          if (!Store.data.practiceGames) Store.data.practiceGames = {};
+          const pr = Store.data.practiceGames[ID] = Store.data.practiceGames[ID] || { p: 0, w: 0 };
+          pr.p++; if (won) pr.w++;
+          Store.save();
+        } else {
+          recordResult(ID, dateKey, won, found.length, { found: found.length, target, words: found });
+        }
         end.innerHTML =
           '<div style="text-align:center;width:100%">' +
             '<div class="result-emoji">' + (won ? '🏆' : '🧩') + '</div>' +
@@ -138,12 +154,22 @@
                 puzzle.words.map(w => '<span class="found-word" style="' + (found.includes(w) ? '' : 'opacity:.45;border-color:var(--line);color:var(--muted)') + '">' + w + '</span>').join('') +
               '</div></details>' +
             '<div class="btn-row">' +
-              '<button class="btn" id="a-share">📤 شارك النتيجة</button>' +
-              '<button class="btn ghost" id="a-next">اللعبة التالية ←</button>' +
+              (isPractice
+                ? '<button class="btn" id="a-again">🔄 جولة جديدة</button>' +
+                  '<button class="btn ghost" id="a-back">لعبة اليوم ←</button>'
+                : '<button class="btn" id="a-share">📤 شارك النتيجة</button>' +
+                  '<button class="btn ghost" id="a-next">اللعبة التالية ←</button>' +
+                  '<button class="btn ghost" id="a-practice2">🎯 تدريب</button>') +
             '</div>' +
           '</div>';
-        end.querySelector('#a-share').onclick = () => shareOrCopy(shareText(dateKey));
-        end.querySelector('#a-next').onclick = () => App.nextGame(ID);
+        if (isPractice) {
+          end.querySelector('#a-again').onclick = () => practice(area, dateKey);
+          end.querySelector('#a-back').onclick = () => render(area, dateKey, false);
+        } else {
+          end.querySelector('#a-share').onclick = () => shareOrCopy(shareText(dateKey));
+          end.querySelector('#a-next').onclick = () => App.nextGame(ID);
+          end.querySelector('#a-practice2').onclick = () => practice(area, dateKey);
+        }
         finishBtn.remove();
         App.refreshTabs();
       }
@@ -167,5 +193,11 @@
       AR.toArDigits(done.found) + ' كلمة من ' + AR.toArDigits(done.target) + ' مطلوبة\nhttps://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
   }
 
-  window.GameAnagram = { id: ID, render, shareText };
+  // وضع التدريب: مجموعة أحرف عشوائية بلا حدود، لا تمس نتيجة اليوم ولا السلسلة
+  function practice(area, dateKey) {
+    const puzzle = ANAGRAM_SETS[Math.floor(Math.random() * ANAGRAM_SETS.length)];
+    render(area, dateKey, false, { practice: true, puzzle });
+  }
+
+  window.GameAnagram = { id: ID, render, shareText, practice };
 })();
