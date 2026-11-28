@@ -201,14 +201,11 @@ const App = {
         const future = dt > today;
         const dayData = Store.data.days[key] || {};
         const played = GAMES.filter(g => dayData[g.id]).length;
+        const wonAll = played === GAMES.length && GAMES.every(g => dayData[g.id].won);
         const isToday = key === Daily.todayKey();
-        let dots = '';
-        if (played > 0) {
-          dots = '<span class="dots">';
-          for (let k = 0; k < played; k++) dots += '<i class="' + (played < 4 ? 'partial' : '') + '"></i>';
-          dots += '</span>';
-        }
-        grid += '<button class="cal-day' + (isToday ? ' today' : '') + '" data-key="' + key + '"' + (future ? ' disabled' : '') + '>' + AR.toArDigits(d) + dots + '</button>';
+        let heat = '';
+        if (!future && played > 0) heat = ' heat-' + Math.min(played, 5) + (wonAll ? ' perfect' : '');
+        grid += '<button class="cal-day' + (isToday ? ' today' : '') + heat + '" data-key="' + key + '"' + (future ? ' disabled' : '') + '>' + AR.toArDigits(d) + (wonAll ? '<span class="perfect-star">★</span>' : '') + '</button>';
       }
       openModal(
         '<h2>🗓️ الأرشيف</h2>' +
@@ -218,7 +215,7 @@ const App = {
           '<button id="cal-next" aria-label="الشهر التالي">←</button>' +
         '</div>' +
         '<div class="cal-grid">' + grid + '</div>' +
-        '<div class="result-sub" style="text-align:center;margin-top:8px">النقاط أسفل اليوم = عدد الألعاب التي لعبتها فيه</div>'
+        '<div class="result-sub" style="text-align:center;margin-top:8px">كلما اشتدّ خضار اليوم زاد عدد الألعاب التي لعبتها فيه — ★ فزت بها كلها</div>'
       );
       document.getElementById('cal-prev').onclick = () => { m--; if (m < 0) { m = 11; y--; } draw(); };
       const nextBtn = document.getElementById('cal-next');
