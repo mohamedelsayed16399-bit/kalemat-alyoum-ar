@@ -1,0 +1,152 @@
+// كوّن كلمات — ٧ أحرف، كوّن أكبر عدد من الكلمات الصحيحة (٣ أحرف فأكثر).
+(function () {
+  const ID = 'anagram';
+
+  function setFor(dateKey) {
+    return Daily.pick(ANAGRAM_SETS, dateKey, 3);
+  }
+
+  function render(area, dateKey, isArchive) {
+    const puzzle = setFor(dateKey);
+    const letters = AR.letters(puzzle.l);
+    const target = Math.max(6, Math.round(puzzle.words.length * 0.5));
+    const day = Store.day(dateKey);
+    const done = day[ID];
+    let found = done ? (done.words || []) : [];
+    let cur = '';
+
+    function meter() {
+      const pct = Math.min(100, Math.round(found.length / target * 100));
+      return '<div class="ana-meter"><div style="width:' + pct + '%"></div></div>' +
+        '<div class="sub" style="text-align:center;margin-top:6px">وجدت ' + AR.toArDigits(found.length) +
+        ' من ' + AR.toArDigits(target) + ' كلمات للفوز' + (found.length >= target ? ' 🎉' : '') +
+        ' <span style="color:var(--muted)">(يوجد ' + AR.toArDigits(puzzle.words.length) + ' كلمة ممكنة)</span></div>';
+    }
+
+    function paint() {
+      area.innerHTML =
+        '<div class="panel">' +
+          '<h2>كوّن كلمات 🧩 <span class="streak-pill">🔥 ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
+          '<div class="sub">كوّن كلمات صحيحة من ٣ أحرف فأكثر باستخدام هذه الأحرف — كل حرف يستخدم مرة واحدة في الكلمة</div>' +
+          '<div class="hive" id="hive"></div>' +
+          '<div class="ana-input" id="ana-cur">&nbsp;</div>' +
+          '<div class="btn-row">' +
+            '<button class="btn small" id="ana-go">تحقق</button>' +
+            '<button class="btn small ghost" id="ana-del">حذف حرف ⌫</button>' +
+            '<button class="btn small ghost" id="ana-clear">مسح الكلمة</button>' +
+            '<button class="btn small ghost" id="ana-shuffle">خلط 🔀</button>' +
+          '</div>' +
+          '<div id="ana-meter">' + meter() + '</div>' +
+          '<div class="found-list" id="found"></div>' +
+          '<div class="btn-row" id="ana-end"></div>' +
+        '</div>';
+
+      const hive = area.querySelector('#hive');
+      function drawLetters() {
+        hive.innerHTML = '';
+        letters.forEach((ch, idx) => {
+          const b = document.createElement('button');
+          b.className = 'hive-letter';
+          b.textContent = ch;
+          b.onclick = () => {
+            cur += ch;
+            area.querySelector('#ana-cur').textContent = cur;
+          };
+          hive.appendChild(b);
+        });
+      }
+      drawLetters();
+
+      function refreshFound() {
+        const fl = area.querySelector('#found');
+        fl.innerHTML = found.map(w => '<span class="found-word">' + w + '</span>').join('');
+        const m = area.querySelector('#ana-meter');
+        if (m) m.innerHTML = meter();
+      }
+      refreshFound();
+
+      area.querySelector('#ana-go').onclick = () => {
+        const w = AR.norm(cur);
+        if (AR.len(w) < 3) { toast('٣ أحرف على الأقل'); return; }
+        if (found.includes(w)) { toast('وجدتها بالفعل'); cur = ''; area.querySelector('#ana-cur').innerHTML = '&nbsp;'; return; }
+        if (!Dict.has(w)) { toast('ليست كلمة صحيحة في القاموس'); return; }
+        if (!canFormLocal(w)) { toast('الأحرف لا تكوّن هذه الكلمة'); return; }
+        if (!puzzle.words.includes(w)) {
+          // في القاموس لكن ليست ضمن قائمة اليوم — نقبلها كإضافة شرفية
+          found.push(w);
+          toast('كلمة إضافية! +' + AR.toArDigits(w.length) + ' 🌟');
+        } else {
+          found.push(w);
+          toast('أحسنت! +' + AR.toArDigits(w.length));
+        }
+        cur = '';
+        area.querySelector('#ana-cur').innerHTML = '&nbsp;';
+        refreshFound();
+        if (!done) {
+          day[ID + 'p'] = { words: found };
+          Store.save();
+        }
+        if (found.length >= target && !done) finish(true);
+      };
+      area.querySelector('#ana-del').onclick = () => {
+        cur = AR.letters(cur).slice(0, -1).join('');
+        area.querySelector('#ana-cur').innerHTML = cur || '&nbsp;';
+      };
+      area.querySelector('#ana-clear').onclick = () => { cur = ''; area.querySelector('#ana-cur').innerHTML = '&nbsp;'; };
+      area.querySelector('#ana-shuffle').onclick = () => {
+        for (let i = letters.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [letters[i], letters[j]] = [letters[j], letters[i]];
+        }
+        drawLetters();
+      };
+
+      const end = area.querySelector('#ana-end');
+      const finishBtn = document.createElement('button');
+      finishBtn.className = 'btn ghost small';
+      finishBtn.textContent = 'إنهاء وحساب النتيجة';
+      finishBtn.onclick = () => finish(found.length >= target);
+      end.appendChild(finishBtn);
+
+      function finish(won) {
+        recordResult(ID, dateKey, won, found.length, { found: found.length, target, words: found });
+        end.innerHTML =
+          '<div style="text-align:center;width:100%">' +
+            '<div class="result-emoji">' + (won ? '🏆' : '🧩') + '</div>' +
+            '<div class="result-title">' + (won ? 'فزت! كوّنت ' + AR.toArDigits(found.length) + ' كلمة' : 'كوّنت ' + AR.toArDigits(found.length) + ' من ' + AR.toArDigits(target)) + '</div>' +
+            '<details style="margin-top:10px;text-align:right"><summary style="cursor:pointer;color:var(--accent);font-weight:700">كل الكلمات الممكنة (' + AR.toArDigits(puzzle.words.length) + ')</summary>' +
+              '<div class="found-list" style="margin-top:8px">' +
+                puzzle.words.map(w => '<span class="found-word" style="' + (found.includes(w) ? '' : 'opacity:.45;border-color:var(--line);color:var(--muted)') + '">' + w + '</span>').join('') +
+              '</div></details>' +
+            '<div class="btn-row">' +
+              '<button class="btn" id="a-share">📤 شارك النتيجة</button>' +
+              '<button class="btn ghost" id="a-next">اللعبة التالية ←</button>' +
+            '</div>' +
+          '</div>';
+        end.querySelector('#a-share').onclick = () => copyText(shareText(dateKey));
+        end.querySelector('#a-next').onclick = () => App.nextGame(ID);
+        finishBtn.remove();
+        App.refreshTabs();
+      }
+
+      if (done) finish(done.won);
+    }
+
+    function canFormLocal(w) {
+      const pool = {};
+      for (const ch of letters) pool[ch] = (pool[ch] || 0) + 1;
+      for (const ch of w) { if (!pool[ch]) return false; pool[ch]--; }
+      return true;
+    }
+
+    paint();
+  }
+
+  function shareText(dateKey) {
+    const done = Store.day(dateKey)[ID];
+    return 'كلمات اليوم | كوّن كلمات 🧩\n' + AR.formatDate(Daily.parse(dateKey)) + '\nكوّنت ' +
+      AR.toArDigits(done.found) + ' كلمة من ' + AR.toArDigits(done.target) + ' مطلوبة\nhttps://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
+  }
+
+  window.GameAnagram = { id: ID, render, shareText };
+})();

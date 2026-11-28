@@ -1,0 +1,136 @@
+// الحرف الناقص — كلمة ينقصها حرف واحد، اختر الحرف الصحيح من ٤ خيارات. ٥ جولات.
+(function () {
+  const ID = 'missing';
+  const ROUNDS = 5;
+  const POOL = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+
+  function questionsFor(dateKey) {
+    const rnd = Daily.rng(dateKey, 4);
+    const words = (Dict.byLen[4] || []).concat(Dict.byLen[5] || [], Dict.byLen[6] || []);
+    const picked = new Set();
+    const qs = [];
+    let guard = 0;
+    while (qs.length < ROUNDS && guard++ < 500) {
+      const w = words[Math.floor(rnd() * words.length)];
+      if (picked.has(w)) continue;
+      picked.add(w);
+      const letters = AR.letters(w);
+      const pos = Math.floor(rnd() * letters.length);
+      const missing = letters[pos];
+      const opts = new Set([missing]);
+      let g2 = 0;
+      while (opts.size < 4 && g2++ < 100) {
+        const c = POOL[Math.floor(rnd() * POOL.length)];
+        if (c !== missing) opts.add(c);
+      }
+      const arr = [...opts].sort(() => rnd() - 0.5);
+      qs.push({ word: w, pos, missing, options: arr });
+    }
+    return qs;
+  }
+
+  function render(area, dateKey, isArchive) {
+    const qs = questionsFor(dateKey);
+    const day = Store.day(dateKey);
+    const done = day[ID];
+    let i = 0, score = 0;
+    const marks = [];
+
+    function dots() {
+      let h = '<div class="q-progress">';
+      for (let k = 0; k < ROUNDS; k++) {
+        let c = 'q-dot';
+        if (k < marks.length) c += marks[k] ? ' done' : ' miss';
+        else if (k === i) c += ' now';
+        h += '<div class="' + c + '"></div>';
+      }
+      return h + '</div>';
+    }
+
+    function ask() {
+      const q = qs[i];
+      const letters = AR.letters(q.word);
+      area.innerHTML =
+        '<div class="panel">' +
+          '<h2>الحرف الناقص 🔍 <span class="streak-pill">🔥 ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
+          '<div class="sub">أكمل الكلمة بالحرف المناسب — الجولة ' + AR.toArDigits(i + 1) + ' من ' + AR.toArDigits(ROUNDS) + '</div>' +
+          dots() +
+          '<div class="missing-word">' +
+            letters.map((ch, k) =>
+              '<div class="m-letter' + (k === q.pos ? ' blank' : '') + '">' + (k === q.pos ? '؟' : ch) + '</div>'
+            ).join('') +
+          '</div>' +
+          '<div class="options" id="opts"></div>' +
+        '</div>';
+      const box = area.querySelector('#opts');
+      q.options.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.textContent = opt;
+        b.style.fontSize = '1.5rem';
+        b.onclick = () => answer(b, opt);
+        box.appendChild(b);
+      });
+    }
+
+    function answer(btn, opt) {
+      const q = qs[i];
+      const right = opt === q.missing;
+      marks.push(right);
+      if (right) score++;
+      // اكشف الكلمة كاملة
+      const tiles = area.querySelectorAll('.m-letter');
+      tiles[q.pos].textContent = q.missing;
+      tiles[q.pos].classList.remove('blank');
+      tiles[q.pos].classList.add(right ? 'fixed-correct' : 'fixed-correct');
+      tiles[q.pos].style.background = right ? 'var(--green)' : 'var(--red)';
+      tiles[q.pos].style.borderColor = right ? 'var(--green)' : 'var(--red)';
+      area.querySelectorAll('.opt').forEach(b => {
+        b.disabled = true;
+        if (b.textContent === q.missing) b.classList.add('right');
+        else if (b === btn) b.classList.add('wrong');
+        else b.classList.add('dim');
+      });
+      setTimeout(() => {
+        i++;
+        if (i < ROUNDS) ask();
+        else finish();
+      }, right ? 750 : 1500);
+    }
+
+    function finish() {
+      const won = score >= 3;
+      recordResult(ID, dateKey, won, score, { correct: score, of: ROUNDS });
+      area.innerHTML =
+        '<div class="panel">' +
+          '<h2>الحرف الناقص 🔍</h2>' +
+          '<div class="result-emoji">' + (score === 5 ? '🏆' : won ? '🎉' : '🔍') + '</div>' +
+          '<div class="result-title">' + AR.toArDigits(score) + ' من ' + AR.toArDigits(ROUNDS) + ' صحيحة</div>' +
+          '<div class="result-sub">' + (score === 5 ? 'عين صقر! ما فاتك حرف 🦅' : won ? 'أداء قوي!' : 'تدرّب أكثر وستتحسن') + '</div>' +
+          '<div style="margin-top:12px;text-align:center;font-size:1.15rem;font-weight:800;line-height:2.2">' +
+            qs.map((q, k) =>
+              '<span style="color:' + (marks[k] ? 'var(--green)' : 'var(--red)') + ';margin:0 8px">' + q.word + '</span>'
+            ).join('') +
+          '</div>' +
+          '<div class="btn-row">' +
+            '<button class="btn" id="m-share">📤 شارك النتيجة</button>' +
+            '<button class="btn ghost" id="m-next">اللعبة التالية ←</button>' +
+          '</div>' +
+        '</div>';
+      area.querySelector('#m-share').onclick = () => copyText(shareText(dateKey));
+      area.querySelector('#m-next').onclick = () => App.nextGame(ID);
+      App.refreshTabs();
+    }
+
+    if (done) { score = done.correct; marks.length = 0; qs.forEach((q, k) => marks[k] = true); i = ROUNDS; finish(); }
+    else ask();
+  }
+
+  function shareText(dateKey) {
+    const done = Store.day(dateKey)[ID];
+    return 'كلمات اليوم | الحرف الناقص 🔍\n' + AR.formatDate(Daily.parse(dateKey)) + '\n' +
+      AR.toArDigits(done.correct) + '/٥ صحيحة\nhttps://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
+  }
+
+  window.GameMissing = { id: ID, render, shareText };
+})();

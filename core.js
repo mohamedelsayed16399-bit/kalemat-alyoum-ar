@@ -1,0 +1,164 @@
+// core.js — التطبيع، الأرقام العشوائية اليومية، التخزين، السلاسل، المشاركة.
+'use strict';
+
+const AR = {
+  norm(s) {
+    return (s || '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/[ً-ٰٟ]/g, '')
+      .replace(/ـ/g, '')
+      .trim();
+  },
+  letters(s) { return [...s]; },
+  len(s) { return [...s].length; },
+  toArDigits(s) { return String(s).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); },
+  formatDate(d) {
+    const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    return AR.toArDigits(d.getDate()) + ' ' + months[d.getMonth()] + ' ' + AR.toArDigits(d.getFullYear());
+  }
+};
+
+const Store = {
+  KEY: 'kalemat-save-v1',
+  data: null,
+  load() {
+    try { this.data = JSON.parse(localStorage.getItem(this.KEY)) || {}; }
+    catch (e) { this.data = {}; }
+    if (!this.data.days) this.data.days = {};
+    if (!this.data.stats) this.data.stats = {};
+    return this.data;
+  },
+  save() { localStorage.setItem(this.KEY, JSON.stringify(this.data)); },
+  day(dateKey) {
+    if (!this.data.days[dateKey]) this.data.days[dateKey] = {};
+    return this.data.days[dateKey];
+  },
+  stats(gameId) {
+    if (!this.data.stats[gameId]) {
+      this.data.stats[gameId] = { played: 0, won: 0, streak: 0, bestStreak: 0, lastWinDay: null, totalScore: 0 };
+    }
+    return this.data.stats[gameId];
+  }
+};
+
+const Daily = {
+  EPOCH: Date.UTC(2026, 0, 1),
+  key(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  },
+  parse(key) {
+    const [y, m, dd] = key.split('-').map(Number);
+    return new Date(y, m - 1, dd);
+  },
+  todayKey() { return this.key(new Date()); },
+  index(key) {
+    const d = this.parse(key);
+    return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - this.EPOCH) / 86400000);
+  },
+  rng(key, salt) {
+    let a = (this.index(key) * 2654435761 + salt * 40503) >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  },
+  pick(arr, key, salt) {
+    return arr[Math.floor(this.rng(key, salt)() * arr.length)];
+  }
+};
+
+const Dict = {
+  all: [],
+  byLen: {},
+  init() {
+    const raw = [...WORDS5, ...WORDS5B, ...WORDS4, ...WORDS3, ...WORDS6, ...DEFS.map(x => x.w)];
+    this.all = [...new Set(raw.map(AR.norm))].filter(w => AR.len(w) >= 2);
+    this.all.forEach(w => {
+      const l = AR.len(w);
+      (this.byLen[l] = this.byLen[l] || []).push(w);
+    });
+    this.set = new Set(this.all);
+  },
+  has(w) { return this.set.has(w); },
+  five() { return this.byLen[5] || []; }
+};
+
+// التغذية الراجعة على نمط ووردل مع معالجة الحروف المكررة
+function wordleFeedback(guess, solution) {
+  const g = AR.letters(guess), s = AR.letters(solution);
+  const res = new Array(g.length).fill('absent');
+  const pool = {};
+  s.forEach((ch, i) => {
+    if (g[i] === ch) res[i] = 'correct';
+    else pool[ch] = (pool[ch] || 0) + 1;
+  });
+  g.forEach((ch, i) => {
+    if (res[i] === 'correct') return;
+    if (pool[ch] > 0) { res[i] = 'present'; pool[ch]--; }
+  });
+  return res;
+}
+
+function toast(msg, ms = 1800) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.add('hidden'), ms);
+}
+
+function openModal(html) {
+  document.getElementById('modal').innerHTML =
+    '<button class="close-x" onclick="closeModal()" aria-label="إغلاق">✕</button>' + html;
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+}
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.add('hidden');
+}
+
+function copyText(text, okMsg) {
+  const done = () => toast(okMsg || 'نُسخت النتيجة ✓');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => legacyCopy(text, done));
+  } else legacyCopy(text, done);
+}
+function legacyCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); }
+  catch (e) { toast('تعذّر النسخ — انسخ يدويا'); }
+  document.body.removeChild(ta);
+}
+
+// يسجّل نتيجة لعبة في يوم معيّن ويحدّث السلسلة. لليوم الحالي فقط تُحتسب السلسلة.
+function recordResult(gameId, dateKey, won, score, extra) {
+  const day = Store.day(dateKey);
+  day[gameId] = Object.assign({ won: !!won, score: score || 0 }, extra || {});
+  Store.save();
+  if (dateKey !== Daily.todayKey()) return;
+  const st = Store.stats(gameId);
+  st.played++;
+  if (won) {
+    st.won++;
+    const yest = Daily.key(new Date(Date.now() - 86400000));
+    const yDay = Store.data.days[yest];
+    const wonYesterday = yDay && yDay[gameId] && yDay[gameId].won;
+    st.streak = (st.lastWinDay === yest || wonYesterday) ? st.streak + 1 : 1;
+    st.lastWinDay = dateKey;
+    if (st.streak > st.bestStreak) st.bestStreak = st.streak;
+    st.totalScore += score || 0;
+  } else {
+    st.streak = 0;
+  }
+  Store.save();
+}
+
+function gamesDoneOn(dateKey) {
+  const day = Store.data.days[dateKey] || {};
+  return GAMES.filter(g => day[g.id]).length;
+}

@@ -1,0 +1,206 @@
+// app.js — الهيكل: التبويبات، الأرشيف، الإحصائيات، المساعدة، المشاركة.
+'use strict';
+
+const GAMES = [
+  { id: 'wordle',  name: 'كلمة اليوم',  ico: '🟩', mod: () => window.GameWordle },
+  { id: 'define',  name: 'من الوصف',    ico: '📖', mod: () => window.GameDefine },
+  { id: 'anagram', name: 'كوّن كلمات',  ico: '🧩', mod: () => window.GameAnagram },
+  { id: 'missing', name: 'الحرف الناقص', ico: '🔍', mod: () => window.GameMissing }
+];
+
+const App = {
+  active: 'wordle',
+  dateKey: Daily.todayKey(),
+
+  isArchive() { return this.dateKey !== Daily.todayKey(); },
+
+  init() {
+    Dict.init();
+    Store.load();
+    this.renderTabs();
+    this.renderDateLine();
+    this.open('wordle');
+
+    document.getElementById('btn-stats').onclick = () => this.showStats();
+    document.getElementById('btn-help').onclick = () => this.showHelp();
+    document.getElementById('btn-archive').onclick = () => this.showArchive();
+    document.getElementById('btn-share-all').onclick = () => this.shareAll();
+    document.getElementById('modal-backdrop').onclick = (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // أول زيارة: أظهر المساعدة
+    if (!Store.data.seenHelp) {
+      this.showHelp();
+      Store.data.seenHelp = true;
+      Store.save();
+    }
+  },
+
+  renderDateLine() {
+    const d = Daily.parse(this.dateKey);
+    const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+    document.getElementById('date-line').textContent =
+      days[d.getDay()] + '، ' + AR.formatDate(d) + (this.isArchive() ? ' (من الأرشيف)' : '');
+  },
+
+  renderTabs() {
+    const tabs = document.getElementById('tabs');
+    tabs.innerHTML = '';
+    const day = Store.day(this.dateKey);
+    GAMES.forEach(g => {
+      const b = document.createElement('button');
+      b.className = 'tab' + (g.id === this.active ? ' active' : '');
+      b.setAttribute('role', 'tab');
+      const st = day[g.id];
+      b.innerHTML = '<span class="t-ico">' + g.ico + '</span>' + g.name +
+        (st ? (st.won ? '<span class="done-badge">✓</span>' : '<span class="score-badge">✗</span>') : '');
+      b.onclick = () => this.open(g.id);
+      tabs.appendChild(b);
+    });
+  },
+
+  refreshTabs() { this.renderTabs(); },
+
+  open(id) {
+    this.active = id;
+    this.renderTabs();
+    const area = document.getElementById('game-area');
+    document.onkeydown = null;
+    const g = GAMES.find(x => x.id === id);
+    // لافتة الأرشيف
+    const old = document.querySelector('.archive-banner');
+    if (old) old.remove();
+    if (this.isArchive()) {
+      const banner = document.createElement('div');
+      banner.className = 'archive-banner';
+      banner.innerHTML = '<span>🗓️ تلعب يوم ' + AR.formatDate(Daily.parse(this.dateKey)) + ' من الأرشيف — لا يؤثر على سلسلتك</span>' +
+        '<button id="back-today">عودة لليوم</button>';
+      area.before(banner);
+      banner.querySelector('#back-today').onclick = () => {
+        this.dateKey = Daily.todayKey();
+        this.renderDateLine();
+        banner.remove();
+        this.open(this.active);
+      };
+    }
+    g.mod().render(area, this.dateKey, this.isArchive());
+  },
+
+  nextGame(fromId) {
+    const idx = GAMES.findIndex(g => g.id === fromId);
+    this.open(GAMES[(idx + 1) % GAMES.length].id);
+  },
+
+  showStats() {
+    let rows = '';
+    GAMES.forEach(g => {
+      const s = Store.stats(g.id);
+      const rate = s.played ? Math.round(s.won / s.played * 100) : 0;
+      rows += '<div class="help-sec"><h3>' + g.ico + ' ' + g.name + '</h3>' +
+        '<div class="stat-grid">' +
+          '<div class="stat-box"><div class="n">' + AR.toArDigits(s.played) + '</div><div class="l">لعبت</div></div>' +
+          '<div class="stat-box"><div class="n">' + AR.toArDigits(rate) + '٪</div><div class="l">فوز</div></div>' +
+          '<div class="stat-box"><div class="n">' + AR.toArDigits(s.streak) + '</div><div class="l">سلسلة 🔥</div></div>' +
+          '<div class="stat-box"><div class="n">' + AR.toArDigits(s.bestStreak) + '</div><div class="l">أفضل سلسلة</div></div>' +
+        '</div></div>';
+    });
+    openModal('<h2>📊 إحصائياتك</h2>' + rows +
+      '<div class="result-sub" style="text-align:center">تُحفظ النتائج على جهازك فقط</div>');
+  },
+
+  showHelp() {
+    openModal('<h2>طريقة اللعب 🎮</h2>' +
+      '<div class="help-sec"><h3>🟩 كلمة اليوم</h3><p>خمّن كلمة من خمسة حروف في ست محاولات. بعد كل محاولة تتلوّن الحروف: الأخضر حرف صحيح في مكانه، الأصفر حرف موجود في غير مكانه، والرمادي حرف غير موجود. الألف بكل صورها (أ إ آ) تُعامل كألف واحدة.</p></div>' +
+      '<div class="help-sec"><h3>📖 من الوصف</h3><p>اقرأ تعريف الكلمة واخترها من أربعة خيارات. خمسة أسئلة يوميا، والفوز بثلاث إجابات صحيحة.</p></div>' +
+      '<div class="help-sec"><h3>🧩 كوّن كلمات</h3><p>سبعة أحرف أمامك، كوّن منها أكبر عدد من الكلمات الصحيحة (ثلاثة أحرف فأكثر). كل حرف يُستخدم مرة واحدة في الكلمة الواحدة.</p></div>' +
+      '<div class="help-sec"><h3>🔍 الحرف الناقص</h3><p>كلمة ينقصها حرف واحد. اختر الحرف الصحيح من أربعة خيارات. خمس جولات يوميا.</p></div>' +
+      '<div class="help-sec"><h3>🔥 السلسلة والأرشيف</h3><p>العب كل يوم لتحافظ على سلسلة انتصاراتك. من زر «الأرشيف» تلعب أياما فائتتك دون أن تؤثر على سلسلتك. شارك نتيجتك نصا مع أصدقائك من زر المشاركة.</p></div>' +
+      '<div class="result-sub" style="text-align:center">تحدٍّ جديد كل يوم بعد منتصف الليل 🌙</div>');
+  },
+
+  showArchive() {
+    const today = new Date();
+    let y = today.getFullYear(), m = today.getMonth();
+    const self = this;
+
+    function draw() {
+      const first = new Date(y, m, 1);
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      // الأسبوع يبدأ السبت في العرض
+      const offset = (first.getDay() + 1) % 7;
+      const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+      let grid = '';
+      ['س','ح','ن','ث','ر','خ','ج'].forEach(d => grid += '<div class="cal-day-name">' + d + '</div>');
+      for (let i = 0; i < offset; i++) grid += '<div></div>';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(y, m, d);
+        const key = Daily.key(dt);
+        const future = dt > today;
+        const dayData = Store.data.days[key] || {};
+        const played = GAMES.filter(g => dayData[g.id]).length;
+        const isToday = key === Daily.todayKey();
+        let dots = '';
+        if (played > 0) {
+          dots = '<span class="dots">';
+          for (let k = 0; k < played; k++) dots += '<i class="' + (played < 4 ? 'partial' : '') + '"></i>';
+          dots += '</span>';
+        }
+        grid += '<button class="cal-day' + (isToday ? ' today' : '') + '" data-key="' + key + '"' + (future ? ' disabled' : '') + '>' + AR.toArDigits(d) + dots + '</button>';
+      }
+      openModal(
+        '<h2>🗓️ الأرشيف</h2>' +
+        '<div class="cal-head">' +
+          '<button id="cal-prev" aria-label="الشهر السابق">→</button>' +
+          '<div class="cal-title">' + months[m] + ' ' + AR.toArDigits(y) + '</div>' +
+          '<button id="cal-next" aria-label="الشهر التالي">←</button>' +
+        '</div>' +
+        '<div class="cal-grid">' + grid + '</div>' +
+        '<div class="result-sub" style="text-align:center;margin-top:8px">النقاط أسفل اليوم = عدد الألعاب التي لعبتها فيه</div>'
+      );
+      document.getElementById('cal-prev').onclick = () => { m--; if (m < 0) { m = 11; y--; } draw(); };
+      const nextBtn = document.getElementById('cal-next');
+      const isCur = y === today.getFullYear() && m === today.getMonth();
+      if (isCur) nextBtn.disabled = true;
+      nextBtn.onclick = () => { if (isCur) return; m++; if (m > 11) { m = 0; y++; } draw(); };
+      document.querySelectorAll('.cal-day[data-key]').forEach(b => {
+        b.onclick = () => {
+          self.dateKey = b.dataset.key;
+          self.renderDateLine();
+          closeModal();
+          self.open(self.active);
+        };
+      });
+    }
+    draw();
+  },
+
+  shareAll() {
+    const dateKey = this.dateKey;
+    const day = Store.day(dateKey);
+    const played = GAMES.filter(g => day[g.id]);
+    if (played.length === 0) {
+      toast('العب لعبة واحدة على الأقل أولا');
+      return;
+    }
+    let text = 'كلمات اليوم 🌟 ' + AR.formatDate(Daily.parse(dateKey)) + '\n';
+    GAMES.forEach(g => {
+      const st = day[g.id];
+      if (!st) { text += g.ico + ' ' + g.name + ': لم تُلعب\n'; return; }
+      if (g.id === 'wordle') text += g.ico + ' كلمة اليوم: ' + (st.won ? AR.toArDigits(st.tries) + '/٦ ✅' : 'خسرت ❌') + '\n';
+      else if (g.id === 'define' || g.id === 'missing') text += g.ico + ' ' + g.name + ': ' + AR.toArDigits(st.correct) + '/٥\n';
+      else text += g.ico + ' ' + g.name + ': ' + AR.toArDigits(st.found) + ' كلمة\n';
+    });
+    const streaks = GAMES.map(g => Store.stats(g.id).streak).filter(s => s > 0);
+    if (streaks.length) text += '🔥 أفضل سلسلة حالية: ' + AR.toArDigits(Math.max(...streaks)) + ' يوم\n';
+    text += 'العب معي: https://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
+    copyText(text, 'نُسخت نتيجة اليوم كاملة ✓');
+  }
+};
+
+window.App = App;
+document.addEventListener('DOMContentLoaded', () => App.init());
