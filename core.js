@@ -73,7 +73,7 @@ const Dict = {
   all: [],
   byLen: {},
   init() {
-    const raw = [...WORDS5, ...WORDS5B, ...WORDS4, ...WORDS3, ...WORDS6, ...DEFS.map(x => x.w)];
+    const raw = [...WORDS5, ...WORDS5B, ...WORDS5C, ...WORDS4, ...WORDS3, ...WORDS6, ...DEFS.map(x => x.w)];
     this.all = [...new Set(raw.map(AR.norm))].filter(w => AR.len(w) >= 2);
     this.all.forEach(w => {
       const l = AR.len(w);
@@ -84,6 +84,44 @@ const Dict = {
   has(w) { return this.set.has(w); },
   five() { return this.byLen[5] || []; }
 };
+
+// أصوات خفيفة عبر WebAudio — بلا ملفات
+const Sfx = {
+  ctx: null,
+  play(kind) {
+    if (Store.data && Store.data.muted) return;
+    try {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const c = this.ctx;
+      if (c.state === 'suspended') c.resume();
+      const seq = {
+        tap: [[520, 0, .05]],
+        good: [[660, 0, .08], [880, .08, .12]],
+        bad: [[220, 0, .15]],
+        win: [[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .2]],
+        lose: [[392, 0, .15], [330, .15, .2], [262, .35, .25]]
+      }[kind] || [];
+      seq.forEach(([f, d, len]) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.001, c.currentTime + d);
+        g.gain.exponentialRampToValueAtTime(0.12, c.currentTime + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + d + len);
+        o.connect(g); g.connect(c.destination);
+        o.start(c.currentTime + d); o.stop(c.currentTime + d + len + 0.05);
+      });
+    } catch (e) {}
+  }
+};
+
+// مشاركة نظامية على الموبايل، ونسخ احتياطي
+function shareOrCopy(text) {
+  if (navigator.share) {
+    navigator.share({ text }).catch(() => {});
+  } else {
+    copyText(text);
+  }
+}
 
 // التغذية الراجعة على نمط ووردل مع معالجة الحروف المكررة
 function wordleFeedback(guess, solution) {
@@ -156,6 +194,15 @@ function recordResult(gameId, dateKey, won, score, extra) {
     st.streak = 0;
   }
   Store.save();
+}
+
+function nextDayCountdown() {
+  const now = new Date();
+  const mid = new Date(now); mid.setHours(24, 0, 0, 0);
+  let s = Math.floor((mid - now) / 1000);
+  const h = Math.floor(s / 3600); s %= 3600;
+  const m = Math.floor(s / 60); const sec = s % 60;
+  return AR.toArDigits(String(h).padStart(2, '0')) + ':' + AR.toArDigits(String(m).padStart(2, '0')) + ':' + AR.toArDigits(String(sec).padStart(2, '0'));
 }
 
 function gamesDoneOn(dateKey) {

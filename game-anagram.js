@@ -42,13 +42,19 @@
         '</div>';
 
       const hive = area.querySelector('#hive');
+      const usedBtns = [];
       function drawLetters() {
         hive.innerHTML = '';
+        usedBtns.length = 0;
         letters.forEach((ch, idx) => {
           const b = document.createElement('button');
           b.className = 'hive-letter';
           b.textContent = ch;
           b.onclick = () => {
+            b.disabled = true;
+            b.classList.add('sel');
+            usedBtns.push(b);
+            Sfx.play('tap');
             cur += ch;
             area.querySelector('#ana-cur').textContent = cur;
           };
@@ -56,6 +62,13 @@
         });
       }
       drawLetters();
+      function freeLast() {
+        const b = usedBtns.pop();
+        if (b) { b.disabled = false; b.classList.remove('sel'); }
+      }
+      function freeAll() {
+        while (usedBtns.length) freeLast();
+      }
 
       function refreshFound() {
         const fl = area.querySelector('#found');
@@ -67,10 +80,10 @@
 
       area.querySelector('#ana-go').onclick = () => {
         const w = AR.norm(cur);
-        if (AR.len(w) < 3) { toast('٣ أحرف على الأقل'); return; }
-        if (found.includes(w)) { toast('وجدتها بالفعل'); cur = ''; area.querySelector('#ana-cur').innerHTML = '&nbsp;'; return; }
-        if (!Dict.has(w)) { toast('ليست كلمة صحيحة في القاموس'); return; }
-        if (!canFormLocal(w)) { toast('الأحرف لا تكوّن هذه الكلمة'); return; }
+        if (AR.len(w) < 3) { toast('٣ أحرف على الأقل'); Sfx.play('bad'); return; }
+        if (found.includes(w)) { toast('وجدتها بالفعل'); cur = ''; area.querySelector('#ana-cur').innerHTML = '&nbsp;'; freeAll(); return; }
+        if (!Dict.has(w)) { toast('ليست كلمة صحيحة في القاموس'); Sfx.play('bad'); return; }
+        if (!canFormLocal(w)) { toast('الأحرف لا تكوّن هذه الكلمة'); Sfx.play('bad'); return; }
         if (!puzzle.words.includes(w)) {
           // في القاموس لكن ليست ضمن قائمة اليوم — نقبلها كإضافة شرفية
           found.push(w);
@@ -79,8 +92,10 @@
           found.push(w);
           toast('أحسنت! +' + AR.toArDigits(w.length));
         }
+        Sfx.play('good');
         cur = '';
         area.querySelector('#ana-cur').innerHTML = '&nbsp;';
+        freeAll();
         refreshFound();
         if (!done) {
           day[ID + 'p'] = { words: found };
@@ -90,14 +105,17 @@
       };
       area.querySelector('#ana-del').onclick = () => {
         cur = AR.letters(cur).slice(0, -1).join('');
+        freeLast();
         area.querySelector('#ana-cur').innerHTML = cur || '&nbsp;';
       };
-      area.querySelector('#ana-clear').onclick = () => { cur = ''; area.querySelector('#ana-cur').innerHTML = '&nbsp;'; };
+      area.querySelector('#ana-clear').onclick = () => { cur = ''; freeAll(); area.querySelector('#ana-cur').innerHTML = '&nbsp;'; };
       area.querySelector('#ana-shuffle').onclick = () => {
         for (let i = letters.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [letters[i], letters[j]] = [letters[j], letters[i]];
         }
+        cur = '';
+        area.querySelector('#ana-cur').innerHTML = '&nbsp;';
         drawLetters();
       };
 
@@ -109,6 +127,7 @@
       end.appendChild(finishBtn);
 
       function finish(won) {
+        if (!done) Sfx.play(won ? 'win' : 'lose');
         recordResult(ID, dateKey, won, found.length, { found: found.length, target, words: found });
         end.innerHTML =
           '<div style="text-align:center;width:100%">' +
@@ -123,7 +142,7 @@
               '<button class="btn ghost" id="a-next">اللعبة التالية ←</button>' +
             '</div>' +
           '</div>';
-        end.querySelector('#a-share').onclick = () => copyText(shareText(dateKey));
+        end.querySelector('#a-share').onclick = () => shareOrCopy(shareText(dateKey));
         end.querySelector('#a-next').onclick = () => App.nextGame(ID);
         finishBtn.remove();
         App.refreshTabs();

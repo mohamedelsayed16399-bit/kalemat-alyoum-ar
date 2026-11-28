@@ -23,8 +23,12 @@
     <div class="brand" id="brand">
       <h1>كلمات اليوم</h1>
       <div class="date-line" id="date-line"></div>
+      <div class="date-line" id="countdown" style="color:var(--accent);font-weight:700"></div>
     </div>
-    <button id="btn-help" class="icon-btn" aria-label="طريقة اللعب" title="طريقة اللعب">؟</button>
+    <div style="display:flex;gap:6px">
+      <button id="btn-mute" class="icon-btn" aria-label="الصوت" title="تشغيل/كتم الصوت">🔊</button>
+      <button id="btn-help" class="icon-btn" aria-label="طريقة اللعب" title="طريقة اللعب">؟</button>
+    </div>
   </header>
 
   <nav class="tabs" id="tabs" role="tablist"></nav>

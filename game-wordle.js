@@ -114,6 +114,7 @@
     function type(ch) {
       if (st.status !== 'playing') return;
       if (AR.len(cur) >= 5) return;
+      Sfx.play('tap');
       cur += ch;
       const row = curRowEl();
       const i = AR.len(cur) - 1;
@@ -139,7 +140,7 @@
       if (st.status !== 'playing') return;
       if (AR.len(cur) < 5) { toast('أكمل الخمسة حروف'); shakeRow(); return; }
       const guess = AR.norm(cur);
-      if (!Dict.has(guess)) { toast('الكلمة غير موجودة في القاموس'); shakeRow(); return; }
+      if (!Dict.has(guess)) { toast('الكلمة غير موجودة في القاموس'); shakeRow(); Sfx.play('bad'); return; }
       const r = st.guesses.length;
       st.guesses.push(guess);
       cur = '';
@@ -149,10 +150,12 @@
       setTimeout(paintKb, 5 * 130);
       if (guess === solution) {
         st.status = 'won';
+        Sfx.play('win');
         recordResult(ID, dateKey, true, 7 - st.guesses.length, { tries: st.guesses.length });
         setTimeout(() => endScreen(true), 6 * 130 + 300);
       } else if (st.guesses.length >= 6) {
         st.status = 'lost';
+        Sfx.play('lose');
         recordResult(ID, dateKey, false, 0, { tries: 6 });
         setTimeout(() => endScreen(false), 6 * 130 + 300);
       }
@@ -173,7 +176,7 @@
             '<button class="btn ghost" id="w-next">اللعبة التالية ←</button>' +
           '</div>' +
         '</div>';
-      act.querySelector('#w-share').onclick = () => copyText(shareText(dateKey));
+      act.querySelector('#w-share').onclick = () => shareOrCopy(shareText(dateKey));
       act.querySelector('#w-next').onclick = () => App.nextGame(ID);
       App.refreshTabs();
     }

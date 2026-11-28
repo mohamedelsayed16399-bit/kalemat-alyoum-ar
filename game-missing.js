@@ -77,7 +77,7 @@
       const q = qs[i];
       const right = opt === q.missing;
       marks.push(right);
-      if (right) score++;
+      if (right) { score++; Sfx.play('good'); } else Sfx.play('bad');
       // اكشف الكلمة كاملة
       const tiles = area.querySelectorAll('.m-letter');
       tiles[q.pos].textContent = q.missing;
@@ -100,6 +100,7 @@
 
     function finish() {
       const won = score >= 3;
+      if (!done) Sfx.play(won ? 'win' : 'lose');
       recordResult(ID, dateKey, won, score, { correct: score, of: ROUNDS });
       area.innerHTML =
         '<div class="panel">' +
@@ -117,7 +118,7 @@
             '<button class="btn ghost" id="m-next">اللعبة التالية ←</button>' +
           '</div>' +
         '</div>';
-      area.querySelector('#m-share').onclick = () => copyText(shareText(dateKey));
+      area.querySelector('#m-share').onclick = () => shareOrCopy(shareText(dateKey));
       area.querySelector('#m-next').onclick = () => App.nextGame(ID);
       App.refreshTabs();
     }

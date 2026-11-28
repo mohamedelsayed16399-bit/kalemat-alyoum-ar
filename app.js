@@ -23,6 +23,10 @@ const App = {
 
     document.getElementById('btn-stats').onclick = () => this.showStats();
     document.getElementById('btn-help').onclick = () => this.showHelp();
+    const muteBtn = document.getElementById('btn-mute');
+    const paintMute = () => { muteBtn.textContent = Store.data.muted ? '🔇' : '🔊'; };
+    paintMute();
+    muteBtn.onclick = () => { Store.data.muted = !Store.data.muted; Store.save(); paintMute(); if (!Store.data.muted) Sfx.play('good'); };
     document.getElementById('btn-archive').onclick = () => this.showArchive();
     document.getElementById('btn-share-all').onclick = () => this.shareAll();
     document.getElementById('modal-backdrop').onclick = (e) => {
@@ -46,6 +50,20 @@ const App = {
     const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
     document.getElementById('date-line').textContent =
       days[d.getDay()] + '، ' + AR.formatDate(d) + (this.isArchive() ? ' (من الأرشيف)' : '');
+    const cd = document.getElementById('countdown');
+    if (cd) {
+      if (this.isArchive()) { cd.style.display = 'none'; }
+      else {
+        cd.style.display = '';
+        const tick = () => { cd.textContent = '⏳ تحدٍ جديد بعد ' + nextDayCountdown(); };
+        tick();
+        clearInterval(this._cdT);
+        this._cdT = setInterval(() => {
+          if (this.dateKey !== Daily.todayKey()) { location.reload(); return; }
+          tick();
+        }, 1000);
+      }
+    }
   },
 
   renderTabs() {
@@ -198,7 +216,7 @@ const App = {
     const streaks = GAMES.map(g => Store.stats(g.id).streak).filter(s => s > 0);
     if (streaks.length) text += '🔥 أفضل سلسلة حالية: ' + AR.toArDigits(Math.max(...streaks)) + ' يوم\n';
     text += 'العب معي: https://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
-    copyText(text, 'نُسخت نتيجة اليوم كاملة ✓');
+    shareOrCopy(text);
   }
 };
 

@@ -69,7 +69,7 @@
       const q = qs[i];
       const right = opt === q.answer;
       marks.push(right);
-      if (right) score++;
+      if (right) { score++; Sfx.play('good'); } else Sfx.play('bad');
       area.querySelectorAll('.opt').forEach(b => {
         b.disabled = true;
         if (b.textContent === q.answer) b.classList.add('right');
@@ -85,6 +85,7 @@
 
     function finish() {
       const won = score >= 3;
+      if (!done) Sfx.play(won ? 'win' : 'lose');
       recordResult(ID, dateKey, won, score, { correct: score, of: ROUNDS });
       area.innerHTML =
         '<div class="panel">' +
@@ -104,7 +105,7 @@
             '<button class="btn ghost" id="d-next">اللعبة التالية ←</button>' +
           '</div>' +
         '</div>';
-      area.querySelector('#d-share').onclick = () => copyText(shareText(dateKey));
+      area.querySelector('#d-share').onclick = () => shareOrCopy(shareText(dateKey));
       area.querySelector('#d-next').onclick = () => App.nextGame(ID);
       App.refreshTabs();
     }
