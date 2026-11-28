@@ -5,7 +5,8 @@ const GAMES = [
   { id: 'wordle',  name: 'كلمة اليوم',  ico: '🟩', mod: () => window.GameWordle },
   { id: 'define',  name: 'من الوصف',    ico: '📖', mod: () => window.GameDefine },
   { id: 'anagram', name: 'كوّن كلمات',  ico: '🧩', mod: () => window.GameAnagram },
-  { id: 'missing', name: 'الحرف الناقص', ico: '🔍', mod: () => window.GameMissing }
+  { id: 'missing', name: 'الحرف الناقص', ico: '🔍', mod: () => window.GameMissing },
+  { id: 'ladder',  name: 'سلم الكلمات', ico: '🪜', mod: () => window.GameLadder }
 ];
 
 const App = {
@@ -175,6 +176,7 @@ const App = {
       '<div class="help-sec"><h3>📖 من الوصف</h3><p>اقرأ تعريف الكلمة واخترها من أربعة خيارات. خمسة أسئلة يوميا، والفوز بثلاث إجابات صحيحة.</p></div>' +
       '<div class="help-sec"><h3>🧩 كوّن كلمات</h3><p>سبعة أحرف أمامك، كوّن منها أكبر عدد من الكلمات الصحيحة (ثلاثة أحرف فأكثر). كل حرف يُستخدم مرة واحدة في الكلمة الواحدة.</p></div>' +
       '<div class="help-sec"><h3>🔍 الحرف الناقص</h3><p>كلمة ينقصها حرف واحد. اختر الحرف الصحيح من أربعة خيارات. خمس جولات يوميا.</p></div>' +
+      '<div class="help-sec"><h3>🪜 سلم الكلمات</h3><p>اصعد من كلمة البداية إلى كلمة الهدف: في كل خطوة غيّر حرفا واحدا فقط وكوّن كلمة صحيحة. كلما قلّت خطواتك زادت نقاطك.</p></div>' +
       '<div class="help-sec"><h3>🔥 السلسلة والأرشيف</h3><p>العب كل يوم لتحافظ على سلسلة انتصاراتك. من زر «الأرشيف» تلعب أياما فائتتك دون أن تؤثر على سلسلتك. شارك نتيجتك نصا مع أصدقائك من زر المشاركة.</p></div>' +
       '<div class="result-sub" style="text-align:center">تحدٍّ جديد كل يوم بعد منتصف الليل 🌙</div>');
   },
@@ -257,6 +259,7 @@ const App = {
         }
       }
       else if (g.id === 'define' || g.id === 'missing') text += g.ico + ' ' + g.name + ': ' + AR.toArDigits(st.correct) + '/٥ ' + AR.grade(st.correct / 5) + '\n';
+      else if (g.id === 'ladder') text += g.ico + ' ' + g.name + ': ' + (st.won ? AR.toArDigits(st.moves) + ' خطوات (الأقل ' + AR.toArDigits(st.par) + ') ' + AR.grade(st.par / st.moves) : 'لم يصل ❌') + '\n';
       else text += g.ico + ' ' + g.name + ': ' + AR.toArDigits(st.found) + '/' + AR.toArDigits(st.target) + ' ' + AR.grade(st.found / st.target) + '\n';
     });
     text += '⭐ المجموع: ' + AR.toArDigits(total) + ' نقطة\n';

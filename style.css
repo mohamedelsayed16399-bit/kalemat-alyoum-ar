@@ -450,3 +450,19 @@ html, body {
 .badge-unlock .b-name { font-weight: 800; font-size: 1.05rem; }
 .badge-unlock .b-desc { color: var(--muted); font-size: .85rem; }
 @media (max-width: 420px) { .badge-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* الجولة 8 — سلم الكلمات */
+.ladder-ends { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0; }
+.ladder-end { text-align: center; }
+.le-label { font-size: .75rem; color: var(--muted); margin-bottom: 4px; }
+.le-word { font-size: 1.5rem; font-weight: 900; padding: 8px 18px; border-radius: 12px; background: var(--bg2); border: 2px solid var(--line); letter-spacing: 2px; }
+.ladder-end.goal .le-word { border-color: var(--green); color: var(--green); }
+.ladder-arrow { font-size: 1.6rem; color: var(--accent); font-weight: 900; }
+.ladder-info { text-align: center; color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
+.ladder-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 8px; }
+.ladder-cell { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 900; border-radius: 10px; background: var(--bg2); border: 2px solid var(--line); }
+.ladder-cell.changed { border-color: var(--accent); color: var(--accent); }
+.ladder-cell.editable { cursor: pointer; border-color: var(--muted); }
+.ladder-cell.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.ladder-row.shake { animation: lshake .4s; }
+@keyframes lshake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(6px)} 75%{transform:translateX(-6px)} }

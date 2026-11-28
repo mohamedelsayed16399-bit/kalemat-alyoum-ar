@@ -261,7 +261,7 @@ const BADGES = [
   { id: 'wordle-1',   ico: '🎯', name: 'من أول محاولة',   desc: 'احزر كلمة اليوم من المحاولة الأولى', chk: c => c.gameId === 'wordle' && c.won && c.extra.tries === 1 },
   { id: 'perfect-5',  ico: '🧠', name: 'علامة كاملة',     desc: '٥/٥ في من الوصف أو الحرف الناقص',   chk: c => (c.gameId === 'define' || c.gameId === 'missing') && c.extra.correct === 5 },
   { id: 'anagram-10', ico: '🧩', name: 'محرك الكلمات',    desc: 'كوّن ١٠ كلمات أو أكثر في كوّن كلمات', chk: c => c.gameId === 'anagram' && c.extra.found >= 10 },
-  { id: 'all-4',      ico: '🌟', name: 'الرباعية الكاملة', desc: 'افز بالألعاب الأربع في يوم واحد',    chk: c => GAMES.every(g => { const d = Store.day(c.dateKey)[g.id]; return d && d.won; }) },
+  { id: 'all-4',      ico: '🌟', name: 'الباقة الكاملة', desc: 'افز بكل ألعاب اليوم في يوم واحد',    chk: c => GAMES.every(g => { const d = Store.day(c.dateKey)[g.id]; return d && d.won; }) },
   { id: 'day-20',     ico: '⭐', name: 'جامع النقاط',     desc: 'اجمع ٢٠ نقطة في يوم واحد',          chk: c => GAMES.reduce((s, g) => { const d = Store.day(c.dateKey)[g.id]; return s + (d ? d.score || 0 : 0); }, 0) >= 20 },
   { id: 'streak-7',   ico: '🔥', name: 'أسبوع كامل',      desc: 'سلسلة ٧ أيام في أي لعبة',            chk: c => GAMES.some(g => Store.stats(g.id).streak >= 7) },
   { id: 'streak-30',  ico: '👑', name: 'شهر كامل',        desc: 'سلسلة ٣٠ يوما في أي لعبة',           chk: c => GAMES.some(g => Store.stats(g.id).streak >= 30) }
