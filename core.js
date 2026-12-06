@@ -73,12 +73,21 @@ const Dict = {
   all: [],
   byLen: {},
   init() {
+    // القوائم المنتقاة: منها تُختار ألغاز اليوم
     const raw = [...WORDS5, ...WORDS5B, ...WORDS5C, ...WORDS5D, ...WORDS5E, ...WORDS5F, ...WORDS4, ...WORDS3, ...WORDS6, ...DEFS.map(x => x.w)];
-    this.all = [...new Set(raw.map(AR.norm))].filter(w => AR.len(w) >= 2);
-    this.all.forEach(w => {
+    this.answers = [...new Set(raw.map(AR.norm))].filter(w => AR.len(w) >= 2);
+    this.answers.forEach(w => {
       const l = AR.len(w);
       (this.byLen[l] = this.byLen[l] || []).push(w);
     });
+    // قائمة تخمين موسّعة: تُقبل في كل الألعاب ولا تغيّر ألغاز اليوم
+    const extraRaw = [
+      typeof W5G_A !== 'undefined' ? W5G_A : '',
+      typeof W5G_B !== 'undefined' ? W5G_B : '',
+      typeof W5G_C !== 'undefined' ? W5G_C : ''
+    ].join('');
+    const extra = (extraRaw.match(/.{5}/g) || []).map(AR.norm);
+    this.all = [...new Set([...this.answers, ...extra])].filter(w => AR.len(w) >= 2);
     this.set = new Set(this.all);
   },
   has(w) { return this.set.has(w); },
