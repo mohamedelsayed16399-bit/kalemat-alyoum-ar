@@ -31,6 +31,13 @@ const App = {
     document.getElementById('btn-archive').onclick = () => this.showArchive();
     document.getElementById('btn-share-all').onclick = () => this.shareAll();
     document.getElementById('btn-weekly').onclick = () => this.showWeekly();
+    const remindBtn = document.getElementById('btn-remind');
+    if (remindBtn) remindBtn.onclick = () => Reminder.open();
+    Reminder.paint();
+    const installBtn = document.getElementById('btn-install');
+    if (installBtn) installBtn.onclick = () => Install.run();
+    Install.init();
+    Reminder.boot();
     document.getElementById('modal-backdrop').onclick = (e) => {
       if (e.target.id === 'modal-backdrop') closeModal();
     };
@@ -372,6 +379,132 @@ const App = {
 
 window.App = App;
 document.addEventListener('DOMContentLoaded', () => App.init());
+
+// الجولة ٢٣ — تذكير يومي بوقت يختاره اللاعب
+const Reminder = {
+  get() {
+    if (!Store.data.reminder) Store.data.reminder = { on: false, time: '20:00', lastShown: null };
+    return Store.data.reminder;
+  },
+  save() { Store.save(); },
+  supported() { return typeof Notification !== 'undefined'; },
+  perm() { return this.supported() ? Notification.permission : 'unsupported'; },
+  mins(t) {
+    const p = String(t || '20:00').split(':');
+    return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
+  },
+  nowMins() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); },
+  paint() {
+    const b = document.getElementById('btn-remind');
+    if (!b) return;
+    const on = this.get().on;
+    b.textContent = on ? '🔔' : '⏰';
+    b.title = on ? 'التذكير اليومي مفعّل — ' + this.get().time : 'تذكير يومي';
+    b.classList.toggle('on', !!on);
+  },
+  due() {
+    const r = this.get();
+    return !!r.on && r.lastShown !== Daily.todayKey() && this.nowMins() >= this.mins(r.time);
+  },
+  async notify(title, body) {
+    try {
+      if (this.supported() && Notification.permission === 'granted') {
+        const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'kalemat-daily' });
+          return 'system';
+        }
+        new Notification(title, { body, icon: 'icon-192.png' });
+        return 'system';
+      }
+    } catch (e) {}
+    toast('⏰ ' + body, 5000);
+    return 'inapp';
+  },
+  async fire() {
+    const r = this.get();
+    r.lastShown = Daily.todayKey();
+    this.save();
+    await this.notify('كلمات اليوم', 'وقت لعبتك اليومية — حافظ على سلسلتك 🔥');
+  },
+  boot() {
+    const r = this.get();
+    if (!r.on) return;
+    if (this.due()) { setTimeout(() => this.fire(), 1600); return; }
+    const left = this.mins(r.time) - this.nowMins();
+    if (left > 0 && left < 24 * 60) setTimeout(() => this.fire(), left * 60000);
+  },
+  open() {
+    const r = this.get();
+    const perm = this.perm();
+    const permTxt = perm === 'granted' ? 'مسموح ✓' : (perm === 'denied' ? 'مرفوض من إعدادات المتصفح' : (perm === 'unsupported' ? 'هذا المتصفح لا يدعم الإشعارات' : 'لم يُطلب بعد'));
+    openModal(
+      '<h2>⏰ تذكير يومي</h2>' +
+      '<div class="help-sec">' +
+        '<p>اختر الوقت الذي تحب أن نذكّرك فيه بلعبة اليوم.</p>' +
+        '<div class="rem-row"><label for="rm-time">الوقت</label>' +
+        '<input type="time" id="rm-time" value="' + r.time + '"></div>' +
+        '<div class="btn-row">' +
+          '<button class="btn" id="rm-save">' + (r.on ? 'حدّث التذكير' : 'فعّل التذكير') + '</button>' +
+          (r.on ? '<button class="btn ghost small" id="rm-off">إيقاف</button>' : '') +
+        '</div>' +
+        '<div class="result-sub" style="margin-top:10px">حالة الإذن: ' + permTxt + '</div>' +
+      '</div>' +
+      '<div class="rem-note">التنبيه يوصلك والتطبيق مفتوح أو مستخدم حديثا على هذا الجهاز. لو قفلت المتصفح تماما مش هيوصلك تنبيه — الموقع مش قادر يصحّي متصفحا مقفولا. لو حابب تذكيرا مضمونا، ثبّت اللعبة على شاشتك وافتحها في وقتك.</div>'
+    );
+    document.getElementById('rm-save').onclick = async () => {
+      const t = document.getElementById('rm-time').value || '20:00';
+      const rec = this.get();
+      rec.time = t;
+      rec.on = true;
+      if (this.supported() && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch (e) {}
+      }
+      this.save();
+      this.paint();
+      closeModal();
+      toast(this.perm() === 'granted' ? '✓ التذكير مضبوط على ' + t : '✓ حُفظ الوقت — التنبيه يظهر داخل الصفحة', 2800);
+      this.boot();
+    };
+    const off = document.getElementById('rm-off');
+    if (off) off.onclick = () => { this.get().on = false; this.save(); this.paint(); closeModal(); toast('أُوقف التذكير'); };
+  }
+};
+
+// الجولة ٢٣ — زر تثبيت التطبيق على الجهاز
+const Install = {
+  deferred: null,
+  standalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  },
+  ios() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  },
+  init() {
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.deferred = e; });
+    window.addEventListener('appinstalled', () => { this.deferred = null; toast('✓ التطبيق مثبّت على جهازك'); });
+    const b = document.getElementById('btn-install');
+    if (b && this.standalone()) b.style.display = 'none';
+  },
+  async run() {
+    if (this.standalone()) {
+      openModal('<h2>📥 التطبيق مثبّت</h2><div class="help-sec"><p>كلمات اليوم مثبّت بالفعل على جهازك، ويعمل بلا إنترنت.</p></div>');
+      return;
+    }
+    if (this.deferred) {
+      const ev = this.deferred;
+      this.deferred = null;
+      ev.prompt();
+      if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(() => {}).catch(() => {});
+      return;
+    }
+    if (this.ios()) {
+      openModal('<h2>📥 ثبّت كلمات اليوم</h2><div class="help-sec"><p>على سفاري: اضغط زر المشاركة <b>⤴️</b> أسفل الشاشة، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</p><p>بعدها تفتح اللعبة من أيقونة على شاشتك وتعمل بلا إنترنت.</p></div>');
+      return;
+    }
+    openModal('<h2>📥 ثبّت كلمات اليوم</h2><div class="help-sec"><p>من قائمة المتصفح <b>⋮</b> اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</p><p>بعدها تفتح اللعبة من أيقونة على شاشتك وتعمل بلا إنترنت.</p></div>');
+  }
+};
 
 // الجولة 7 — إظهار الأوسمة الجديدة
 window.onGameResult = function (gameId, dateKey, won, extra) {
