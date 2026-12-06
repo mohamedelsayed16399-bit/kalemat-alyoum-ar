@@ -507,3 +507,36 @@ html, body {
 /* ملخص الشهر في الأرشيف */
 .cal-summary { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; padding: 8px 10px; background: rgba(255,255,255,.05); border-radius: 10px; font-size: .9rem; color: var(--muted, #8aa); }
 .cal-summary b { color: var(--fg, #fff); }
+
+/* الجولة ٢٣ — تذكير يومي وزر التثبيت */
+.icon-btn.on { color: var(--accent); border-color: var(--accent); }
+.rem-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.rem-row label { font-weight: 800; font-size: .95rem; }
+.rem-row input[type="time"] { font-family: inherit; font-size: 1.05rem; font-weight: 800; background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; direction: ltr; }
+.rem-note { background: rgba(255,193,7,.08); border: 1px solid rgba(255,193,7,.35); color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: .82rem; line-height: 1.75; margin-top: 10px; }
+
+/* الشاشة الأولى: ضغط رأسي على الهواتف القصيرة (390×844 وأقل) */
+@media (max-height: 900px) {
+  .topbar { padding: 5px 4px 3px; gap: 4px; }
+  .brand h1 { font-size: 1.18rem; }
+  .date-line { font-size: .7rem; margin-top: 1px; }
+  .icon-btn { width: 34px; height: 36px; font-size: .9rem; }
+  .tabs { padding: 5px 2px 4px; }
+  .tab { padding: 4px 2px 3px; font-size: .66rem; }
+  .tab .t-ico { font-size: .92rem; margin-bottom: 0; }
+  .game-area { padding: 2px 2px 4px; }
+  .panel { padding: 8px 10px; margin-bottom: 6px; }
+  .panel h2 { font-size: .95rem; margin-bottom: 1px; }
+  .panel .sub { font-size: .74rem; margin-bottom: 4px; }
+  .streak-pill { padding: 2px 8px; font-size: .74rem; }
+  .board { gap: 3px; margin: 4px 0 6px; }
+  .row { gap: 3px; }
+  .tile { width: 44px; height: 44px; font-size: 1.35rem; border-radius: 8px; border-width: 2px; }
+  .kb { gap: 3px; margin-top: 3px; }
+  .kb-row { gap: 3px; }
+  .key { height: 42px; font-size: 1rem; }
+  .practice-link { margin-top: 6px; }
+  .practice-link .btn.small { padding: 4px 10px; font-size: .74rem; }
+  .foot { padding: 4px 2px 6px; gap: 6px; }
+  .foot-btn { padding: 7px; font-size: .8rem; }
+}
