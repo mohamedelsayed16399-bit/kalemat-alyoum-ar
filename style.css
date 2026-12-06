@@ -673,3 +673,16 @@ html, body {
   .key{height:44px}
   .key.wide.enter,.key.wide.del{height:44px;min-height:44px}
 }
+
+/* SIM-FIX-4: 195px overflow (topbar button group) + wider keys */
+@media (max-width:420px){.kb-row{gap:3px}}
+@media (max-width:300px){
+  #app{padding-left:6px;padding-right:6px}
+  .topbar{padding:8px 2px 4px;gap:6px}
+  .topbar>div{flex-wrap:wrap;justify-content:center;min-width:0}
+  .brand h1{font-size:1.15rem}
+  .tabs{gap:3px;padding:6px 0}
+  .tab{font-size:.62rem;padding:6px 1px 4px}
+  .kb-row{gap:2px}
+  .foot{gap:4px}
+}
