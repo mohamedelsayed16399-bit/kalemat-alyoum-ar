@@ -1,10 +1,13 @@
-const CACHE = 'kalemat-v25';
+const CACHE = 'kalemat-v27';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './data-words.js',
   './data-defs.js',
+  './data-guesses.js',
+  './data-guesses-b.js',
+  './data-guesses-c.js',
   './data-anagrams.js',
   './core.js',
   './game-wordle.js',
