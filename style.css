@@ -547,3 +547,14 @@ html, body {
 .row{max-width:100%}
 .tile{min-width:0;flex-shrink:1}
 .tab{min-width:0}
+
+/* الجولة ٢٤ — تنبيه السلسلة في الخطر + عرض التلميح التلقائي */
+.nudge { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(255,193,7,.10); border: 1px solid rgba(255,193,7,.38); border-radius: 10px; padding: 5px 10px; margin: 2px 2px 4px; font-size: .78rem; line-height: 1.5; }
+.nudge.hidden { display: none; }
+.nudge b { color: var(--accent); }
+.nudge .btn.small { padding: 4px 10px; font-size: .74rem; white-space: nowrap; }
+#app.has-nudge .tile { height: 40px; }
+#app.has-nudge .board { gap: 2px; margin: 2px 0 4px; }
+#app.has-nudge .panel { padding: 6px 10px; }
+.hint-offer { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; background: rgba(255,193,7,.08); border: 1px solid rgba(255,193,7,.35); border-radius: 10px; padding: 5px 8px; margin-top: 6px; font-size: .78rem; line-height: 1.5; }
+.hint-offer .btn.small { padding: 4px 10px; font-size: .74rem; }
