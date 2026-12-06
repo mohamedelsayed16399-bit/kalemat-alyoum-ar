@@ -185,7 +185,8 @@
 
   // وضع التدريب: لغز عشوائي بلا حدود، لا يمس نتيجة اليوم ولا السلسلة
   function practice(area, dateKey) {
-    const puzzle = LADDERS[Math.floor(Math.random() * LADDERS.length)];
+    const pool = typeof LADDERS_EXTRA !== 'undefined' ? LADDERS.concat(LADDERS_EXTRA) : LADDERS;
+    const puzzle = pool[Math.floor(Math.random() * pool.length)];
     render(area, dateKey, false, { practice: true, puzzle });
   }
 
