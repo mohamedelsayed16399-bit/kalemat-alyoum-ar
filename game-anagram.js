@@ -16,6 +16,15 @@
     let found = done ? (done.words || []) : [];
     let cur = '';
 
+    // مربع الكلمة: نص إرشادي واضح بدل شريط فارغ لا يقول شيئا
+    function paintCur() {
+      const el = area.querySelector('#ana-cur');
+      if (!el) return;
+      const empty = !cur;
+      el.classList.toggle('empty', empty);
+      el.textContent = empty ? 'اضغط الحروف فوق لتكوين كلمة' : cur;
+    }
+
     function meter() {
       const pct = Math.min(100, Math.round(found.length / target * 100));
       return '<div class="ana-meter"><div style="width:' + pct + '%"></div></div>' +
@@ -33,12 +42,14 @@
             : '<h2>كوّن كلمات 🧩 <span class="streak-pill">🔥 ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
               '<div class="sub">كوّن كلمات صحيحة من ٣ أحرف فأكثر باستخدام هذه الأحرف — كل حرف يستخدم مرة واحدة في الكلمة</div>') +
           '<div class="hive" id="hive"></div>' +
-          '<div class="ana-input" id="ana-cur">&nbsp;</div>' +
-          '<div class="btn-row">' +
-            '<button class="btn small" id="ana-go">تحقق</button>' +
-            '<button class="btn small ghost" id="ana-del">حذف حرف ⌫</button>' +
-            '<button class="btn small ghost" id="ana-clear">مسح الكلمة</button>' +
-            '<button class="btn small ghost" id="ana-shuffle">خلط 🔀</button>' +
+          '<div class="ana-input empty" id="ana-cur">اضغط الحروف فوق لتكوين كلمة</div>' +
+          '<div class="ana-actions">' +
+            '<button class="btn ana-go" id="ana-go">تحقق ✓</button>' +
+            '<div class="ana-sub">' +
+              '<button class="btn small ghost" id="ana-del">حذف حرف ⌫</button>' +
+              '<button class="btn small ghost" id="ana-clear">مسح الكلمة</button>' +
+              '<button class="btn small ghost" id="ana-shuffle">خلط 🔀</button>' +
+            '</div>' +
           '</div>' +
           '<div id="ana-meter">' + meter() + '</div>' +
           '<div class="found-list" id="found"></div>' +
@@ -78,12 +89,13 @@
             usedBtns.push(b);
             Sfx.play('tap');
             cur += ch;
-            area.querySelector('#ana-cur').textContent = cur;
+            paintCur();
           };
           hive.appendChild(b);
         });
       }
       drawLetters();
+      paintCur();
       function freeLast() {
         const b = usedBtns.pop();
         if (b) { b.disabled = false; b.classList.remove('sel'); }
@@ -102,10 +114,12 @@
 
       area.querySelector('#ana-go').onclick = () => {
         const w = AR.norm(cur);
+        // أي رفض يحرّر الأحرف: كانت تبقى محجوزة فيضطر اللاعب للبحث عن زر المسح ليكمل
+        function reject(msg) { toast(msg); Sfx.play('bad'); cur = ''; paintCur(); freeAll(); }
         if (AR.len(w) < 3) { toast('٣ أحرف على الأقل'); Sfx.play('bad'); return; }
-        if (found.includes(w)) { toast('وجدتها بالفعل'); cur = ''; area.querySelector('#ana-cur').innerHTML = '&nbsp;'; freeAll(); return; }
-        if (!Dict.has(w)) { toast('ليست كلمة صحيحة في القاموس'); Sfx.play('bad'); return; }
-        if (!canFormLocal(w)) { toast('الأحرف لا تكوّن هذه الكلمة'); Sfx.play('bad'); return; }
+        if (found.includes(w)) { toast('وجدتها بالفعل'); cur = ''; paintCur(); freeAll(); return; }
+        if (!Dict.has(w)) { reject('ليست كلمة صحيحة في القاموس'); return; }
+        if (!canFormLocal(w)) { reject('الأحرف لا تكوّن هذه الكلمة'); return; }
         if (!puzzle.words.includes(w)) {
           // في القاموس لكن ليست ضمن قائمة اليوم — نقبلها كإضافة شرفية
           found.push(w);
@@ -116,7 +130,7 @@
         }
         Sfx.play('good');
         cur = '';
-        area.querySelector('#ana-cur').innerHTML = '&nbsp;';
+        paintCur();
         freeAll();
         refreshFound();
         if (!done && !isPractice) {
@@ -128,16 +142,16 @@
       area.querySelector('#ana-del').onclick = () => {
         cur = AR.letters(cur).slice(0, -1).join('');
         freeLast();
-        area.querySelector('#ana-cur').innerHTML = cur || '&nbsp;';
+        paintCur();
       };
-      area.querySelector('#ana-clear').onclick = () => { cur = ''; freeAll(); area.querySelector('#ana-cur').innerHTML = '&nbsp;'; };
+      area.querySelector('#ana-clear').onclick = () => { cur = ''; freeAll(); paintCur(); };
       area.querySelector('#ana-shuffle').onclick = () => {
         for (let i = letters.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [letters[i], letters[j]] = [letters[j], letters[i]];
         }
         cur = '';
-        area.querySelector('#ana-cur').innerHTML = '&nbsp;';
+        paintCur();
         drawLetters();
       };
 
