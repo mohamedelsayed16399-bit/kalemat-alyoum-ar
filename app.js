@@ -21,6 +21,7 @@ const App = {
     this.renderTabs();
     this.renderDateLine();
     this.open('wordle');
+    StreakNudge.render();
 
     document.getElementById('btn-stats').onclick = () => this.showStats();
     document.getElementById('btn-help').onclick = () => this.showHelp();
@@ -121,7 +122,7 @@ const App = {
     });
   },
 
-  refreshTabs() { this.renderTabs(); },
+  refreshTabs() { this.renderTabs(); if (window.StreakNudge) StreakNudge.render(); },
 
   open(id) {
     this.active = id;
@@ -379,6 +380,40 @@ const App = {
 
 window.App = App;
 document.addEventListener('DOMContentLoaded', () => App.init());
+
+// الجولة ٢٤ — تنبيه «سلسلتك في خطر» قبل أن تنكسر
+const StreakNudge = {
+  yesterday() { return Daily.key(new Date(Date.now() - 86400000)); },
+  pick() {
+    const yest = this.yesterday();
+    const today = Store.data.days[Daily.todayKey()] || {};
+    let best = null;
+    GAMES.forEach(g => {
+      const st = Store.stats(g.id);
+      if (!st || st.streak < 2) return;      // سلسلة يوم واحد لا تستحق تنبيهًا
+      if (st.lastWinDay !== yest) return;    // آخر فوز ليس أمس: السلسلة انكسرت بالفعل
+      if (today[g.id]) return;               // لعب اليوم بالفعل
+      if (!best || st.streak > best.streak) best = { id: g.id, name: g.name, ico: g.ico, streak: st.streak };
+    });
+    return best;
+  },
+  render() {
+    const el = document.getElementById('streak-nudge');
+    if (!el) return;
+    const b = this.pick();
+    const app = document.getElementById('app');
+    if (!b) {
+      el.classList.add('hidden');
+      if (app) app.classList.remove('has-nudge');
+      return;
+    }
+    el.innerHTML = '<span>' + b.ico + ' سلسلتك <b>' + AR.toArDigits(b.streak) + ' أيام</b> في ' + b.name + ' — العب اليوم قبل ما تنكسر</span>' +
+      '<button class="btn small" id="nudge-go">العب الآن</button>';
+    el.querySelector('#nudge-go').onclick = () => App.open(b.id);
+    el.classList.remove('hidden');
+    if (app) app.classList.add('has-nudge');
+  }
+};
 
 // الجولة ٢٣ — تذكير يومي بوقت يختاره اللاعب
 const Reminder = {
