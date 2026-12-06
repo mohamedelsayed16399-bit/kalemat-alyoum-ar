@@ -87,10 +87,19 @@ const Dict = {
       typeof W5G_C !== 'undefined' ? W5G_C : ''
     ].join('');
     const extra = (extraRaw.match(/.{5}/g) || []).map(AR.norm);
-    this.all = [...new Set([...this.answers, ...extra])].filter(w => AR.len(w) >= 2);
+    // كلمات شائعة ناقصة من القائمة المفتوحة: تُقبل في التخمين ولا تدخل في اختيار الألغاز
+    const manual = ('طيارة عربية عاوزة علشان اخويا اتنين تلاته اللهم مافيش ياريت شايفه عامله ' +
+      'بتاعه رايحه بحيره جزيره حكومه وزاره جامعه مدينه عاصمه جريمه محكمه عقوبه مصريه ' +
+      'سوريه طبيعه فطاير خزنه حفله رحله شجره بضاعه عايزة كنافة بامية شغالة فطيرة عروسة عيدية').split(' ').map(AR.norm).filter(w => AR.len(w) === 5);
+    this.all = [...new Set([...this.answers, ...extra, ...manual])].filter(w => AR.len(w) >= 2);
     this.set = new Set(this.all);
+    // تهجئات بديلة مقبولة: ة/ه، ى/ي، ؤ/و، ئ/ي — يكتبها اللاعب بالشكلين
+    this.loose = new Set(this.all.map(w => this.fold(w)));
   },
-  has(w) { return this.set.has(w); },
+  fold(w) {
+    return w.replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+  },
+  has(w) { return this.set.has(w) || this.loose.has(this.fold(w)); },
   five() { return this.byLen[5] || []; }
 };
 
