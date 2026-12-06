@@ -119,6 +119,9 @@ const Sfx = {
         win: [[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .2]],
         lose: [[392, 0, .15], [330, .15, .2], [262, .35, .25]]
       }[kind] || [];
+      try {
+        if (navigator.vibrate) navigator.vibrate({ tap: 6, good: 12, bad: [25, 40, 25], win: [20, 40, 20, 40, 60], lose: 80 }[kind] || 0);
+      } catch (e) {}
       seq.forEach(([f, d, len]) => {
         const o = c.createOscillator(), g = c.createGain();
         o.type = 'sine'; o.frequency.value = f;
