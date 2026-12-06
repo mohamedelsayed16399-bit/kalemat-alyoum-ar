@@ -30,6 +30,7 @@ const App = {
     muteBtn.onclick = () => { Store.data.muted = !Store.data.muted; Store.save(); paintMute(); if (!Store.data.muted) Sfx.play('good'); };
     document.getElementById('btn-archive').onclick = () => this.showArchive();
     document.getElementById('btn-share-all').onclick = () => this.shareAll();
+    document.getElementById('btn-weekly').onclick = () => this.showWeekly();
     document.getElementById('modal-backdrop').onclick = (e) => {
       if (e.target.id === 'modal-backdrop') closeModal();
     };
@@ -278,6 +279,37 @@ const App = {
       });
     }
     draw();
+  },
+
+  showWeekly() {
+    // ملخص أسبوعي محلي: آخر ٧ أيام (اليوم + ٦ قبله) من نتائج الجهاز
+    const rows = [];
+    let totalScore = 0, totalWins = 0, totalPlayed = 0, bestDay = null;
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const key = Daily.key(d);
+      const dayData = Store.data.days[key] || {};
+      let score = 0, wins = 0, played = 0;
+      GAMES.forEach(g => { const st = dayData[g.id]; if (st) { played++; score += st.score || 0; if (st.won) wins++; } });
+      totalScore += score; totalWins += wins; totalPlayed += played;
+      if (played > 0 && (!bestDay || score > bestDay.score)) bestDay = { key, score };
+      rows.push({ key, score, wins, played, isToday: i === 0 });
+    }
+    const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+    const rowsHtml = rows.map(r => {
+      const d = Daily.parse(r.key);
+      const label = days[d.getDay()] + ' ' + AR.formatDate(d) + (r.isToday ? ' (اليوم)' : '');
+      const val = r.played ? AR.toArDigits(r.score) + ' نقطة · ' + AR.toArDigits(r.wins) + '/' + AR.toArDigits(r.played) + ' فوز' : 'لم تلعب';
+      return '<div class="stat-box"><div class="n">' + val + '</div><div class="l">' + label + '</div></div>';
+    }).join('');
+    openModal('<h2>🏆 ملخص الأسبوع</h2>' +
+      '<div class="help-sec"><div class="stat-grid">' + rowsHtml + '</div></div>' +
+      '<div class="help-sec"><div class="stat-grid">' +
+        '<div class="stat-box"><div class="n">' + AR.toArDigits(totalScore) + '</div><div class="l">مجموع نقاط الأسبوع</div></div>' +
+        '<div class="stat-box"><div class="n">' + AR.toArDigits(totalWins) + '/' + AR.toArDigits(totalPlayed) + '</div><div class="l">فوز/لعب</div></div>' +
+        (bestDay ? '<div class="stat-box"><div class="n">' + AR.toArDigits(bestDay.score) + '</div><div class="l">أفضل يوم: ' + AR.formatDate(Daily.parse(bestDay.key)) + '</div></div>' : '') +
+      '</div></div>' +
+      '<div class="result-sub" style="text-align:center">تُحسب من نتائجك المحفوظة على جهازك فقط</div>');
   },
 
   shareAll() {
