@@ -149,17 +149,20 @@
       });
       kb.appendChild(row);
     });
-    const lastRow = kb.lastChild;
+    // صف الإدخال والمسح منفصل: كانا يزحمان ١٢ حرفا في صف واحد فتصير الحروف ١٦ بكسل
+    const actRow = document.createElement('div');
+    actRow.className = 'kb-row kb-actions';
     const enter = document.createElement('button');
-    enter.className = 'key wide';
+    enter.className = 'key wide enter';
     enter.textContent = 'إدخال';
     enter.onclick = submit;
     const del = document.createElement('button');
-    del.className = 'key wide';
+    del.className = 'key wide del';
     del.textContent = 'مسح ⌫';
     del.onclick = erase;
-    lastRow.appendChild(enter);
-    lastRow.appendChild(del);
+    actRow.appendChild(enter);
+    actRow.appendChild(del);
+    kb.appendChild(actRow);
     paintKb();
 
     function curRowEl() { return board.children[st.guesses.length]; }
@@ -366,17 +369,19 @@
         });
         kb.appendChild(row);
       });
-      const lastRow = kb.lastChild;
+      const actRow = document.createElement('div');
+      actRow.className = 'kb-row kb-actions';
       const enter = document.createElement('button');
-      enter.className = 'key wide';
+      enter.className = 'key wide enter';
       enter.textContent = 'إدخال';
       enter.onclick = submit;
       const del = document.createElement('button');
-      del.className = 'key wide';
+      del.className = 'key wide del';
       del.textContent = 'مسح ⌫';
       del.onclick = erase;
-      lastRow.appendChild(enter);
-      lastRow.appendChild(del);
+      actRow.appendChild(enter);
+      actRow.appendChild(del);
+      kb.appendChild(actRow);
 
       // إعادة رسم ما سبق من الجولة الحالية
       guesses.forEach((g, r) => {
