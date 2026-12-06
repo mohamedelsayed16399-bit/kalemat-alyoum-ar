@@ -325,7 +325,18 @@ const App = {
     const day = Store.day(dateKey);
     const played = GAMES.filter(g => day[g.id]);
     if (played.length === 0) {
-      toast('العب لعبة واحدة على الأقل أولا');
+      // لاعب جديد: الزر لا يوبخه، بل يدعو صديقا للعبة
+      const link = 'https://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
+      const inv = 'كلمات اليوم — خمس ألعاب كلمات عربية جديدة كل يوم، بلا تسجيل وتعمل بلا إنترنت.\nالعبها معايا: ' + link;
+      openModal('<h2>📤 شارك اللعبة</h2>' +
+        '<div class="help-sec"><p>لم تلعب اليوم بعد، فسيبعت لك رابط اللعبة بدل بطاقة النتيجة. العب لعبة واحدة وسيتحول هذا الزر إلى بطاقة نتيجتك.</p></div>' +
+        '<div class="share-card">' + inv.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>') + '</div>' +
+        '<div class="btn-row" style="margin-top:14px">' +
+          '<button class="btn" id="sa-share">📤 شارك الرابط</button>' +
+          '<button class="btn ghost" id="sa-close">إغلاق</button>' +
+        '</div>');
+      document.getElementById('sa-share').onclick = () => shareOrCopy(inv);
+      document.getElementById('sa-close').onclick = () => closeModal();
       return;
     }
     let text = 'كلمات اليوم 🌟 ' + AR.formatDate(Daily.parse(dateKey)) + '\n';
