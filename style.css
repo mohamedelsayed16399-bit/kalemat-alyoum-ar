@@ -558,3 +558,50 @@ html, body {
 #app.has-nudge .panel { padding: 6px 10px; }
 .hint-offer { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; background: rgba(255,193,7,.08); border: 1px solid rgba(255,193,7,.35); border-radius: 10px; padding: 5px 8px; margin-top: 6px; font-size: .78rem; line-height: 1.5; }
 .hint-offer .btn.small { padding: 4px 10px; font-size: .74rem; }
+
+/* الجولة ٢٥ — صف إدخال/مسح مستقل تحت الحروف (كان يزحم ١٤ مفتاحا في صف واحد) */
+.kb-actions { gap: 6px; margin-top: 1px; }
+.key.wide.enter { flex: 1.7; max-width: 190px; font-size: .9rem; background: var(--accent); color: #241a02; }
+.key.wide.del { flex: 1.1; max-width: 120px; font-size: .9rem; }
+
+/* الجولة ٢٥ — شاشات صغيرة (٣٢٠×٥٦٨ وما يشبهها): اللوحة والمفاتيح داخل الشاشة الأولى */
+@media (max-height: 700px), (max-width: 340px) {
+  .topbar { padding: 4px 3px 2px; gap: 3px; }
+  .brand h1 { font-size: 1.02rem; }
+  .date-line { font-size: .62rem; }
+  .icon-btn { width: 30px; height: 32px; font-size: .8rem; }
+  .tabs { padding: 3px 2px; }
+  .tab { padding: 3px 1px 2px; font-size: .58rem; }
+  .tab .t-ico { font-size: .78rem; }
+  .game-area { padding: 1px 1px 2px; }
+  .panel { padding: 6px 7px; margin-bottom: 4px; }
+  .panel h2 { font-size: .86rem; }
+  .panel .sub { font-size: .66rem; margin-bottom: 2px; }
+  .streak-pill { padding: 1px 6px; font-size: .66rem; }
+  .board { gap: 2px; margin: 2px 0 3px; }
+  .row { gap: 2px; }
+  .tile { width: 37px; height: 37px; font-size: 1.1rem; border-radius: 7px; }
+  .kb { gap: 2px; margin-top: 2px; }
+  .kb-row { gap: 2px; }
+  .key { height: 36px; font-size: .92rem; }
+  .key.wide { font-size: .74rem; }
+  .kb-actions { gap: 5px; }
+  .key.wide.enter, .key.wide.del { font-size: .8rem; }
+  .practice-link { margin-top: 3px; display: flex; gap: 4px; justify-content: center; }
+  .practice-link .btn.small { padding: 3px 6px; font-size: .64rem; flex: 1; max-width: 52%; }
+  .foot { padding: 3px 2px 4px; gap: 4px; }
+  .foot-btn { padding: 6px 4px; font-size: .72rem; }
+  .hive { gap: 4px; margin: 5px 0; }
+  .hive-letter { width: 38px; height: 38px; font-size: 1.05rem; }
+  .ana-input { min-height: 40px; font-size: 1.25rem; }
+  .btn { padding: 9px 16px; font-size: .92rem; }
+  .btn.small { padding: 5px 10px; font-size: .78rem; }
+  .btn-row { gap: 6px; margin-top: 8px; }
+  .ladder-ends { font-size: .78rem; padding: 6px; }
+  .ladder-info { font-size: .74rem; }
+  .options { gap: 6px; margin-top: 8px; }
+  .opt { padding: 9px 8px; font-size: .95rem; }
+  .def-text { font-size: 1rem; line-height: 1.65; padding: 10px; min-height: 50px; }
+  .m-letter { width: 38px; height: 44px; font-size: 1.35rem; }
+  .modal { padding: 12px; max-height: 90vh; }
+}
