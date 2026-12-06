@@ -222,7 +222,8 @@
 
   // وضع التدريب: مجموعة أحرف عشوائية بلا حدود، لا تمس نتيجة اليوم ولا السلسلة
   function practice(area, dateKey) {
-    const puzzle = ANAGRAM_SETS[Math.floor(Math.random() * ANAGRAM_SETS.length)];
+    const pool = typeof ANAGRAM_EXTRA !== 'undefined' ? ANAGRAM_SETS.concat(ANAGRAM_EXTRA) : ANAGRAM_SETS;
+    const puzzle = pool[Math.floor(Math.random() * pool.length)];
     render(area, dateKey, false, { practice: true, puzzle });
   }
 
