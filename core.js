@@ -18,24 +18,82 @@ const AR = {
   }
 };
 
+const _isObjK = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const _numK = (v, d) => { const n = Number(v); return isFinite(n) ? n : d; };
+function _saneStatK(s) {
+  const o = _isObjK(s) ? s : {};
+  return {
+    played: Math.max(0, Math.floor(_numK(o.played, 0))),
+    won: Math.max(0, Math.floor(_numK(o.won, 0))),
+    streak: Math.max(0, Math.floor(_numK(o.streak, 0))),
+    bestStreak: Math.max(0, Math.floor(_numK(o.bestStreak, 0))),
+    lastWinDay: typeof o.lastWinDay === 'string' ? o.lastWinDay : null,
+    totalScore: _numK(o.totalScore, 0)
+  };
+}
+function _sanePWK(v) {
+  const o = _isObjK(v) ? v : {};
+  return { p: Math.max(0, Math.floor(_numK(o.p, 0))), w: Math.max(0, Math.floor(_numK(o.w, 0))) };
+}
+function _saneDataK(x) {
+  const d = _isObjK(x) ? x : {};
+  const days = {};
+  if (_isObjK(d.days)) {
+    Object.keys(d.days).forEach(k => {
+      const day = d.days[k];
+      if (!_isObjK(day)) return;
+      const clean = {};
+      Object.keys(day).forEach(g => { if (_isObjK(day[g])) clean[g] = day[g]; });
+      days[k] = clean;
+    });
+  }
+  const stats = {};
+  if (_isObjK(d.stats)) Object.keys(d.stats).forEach(g => { stats[g] = _saneStatK(d.stats[g]); });
+  const practiceGames = {};
+  if (_isObjK(d.practiceGames)) Object.keys(d.practiceGames).forEach(g => { practiceGames[g] = _sanePWK(d.practiceGames[g]); });
+  const badges = {};
+  if (_isObjK(d.badges)) Object.keys(d.badges).forEach(k => { if (typeof d.badges[k] === 'string') badges[k] = d.badges[k]; });
+  const rem = _isObjK(d.reminder) ? d.reminder : {};
+  return Object.assign({}, d, {
+    days,
+    stats,
+    badges,
+    practiceGames,
+    practice: _isObjK(d.practice) ? _sanePWK(d.practice) : { p: 0, w: 0 },
+    reminder: {
+      on: !!rem.on,
+      time: (typeof rem.time === 'string' && /^\d{1,2}:\d{2}$/.test(rem.time)) ? rem.time : '20:00',
+      lastShown: typeof rem.lastShown === 'string' ? rem.lastShown : null
+    },
+    muted: !!d.muted,
+    seenHelp: !!d.seenHelp
+  });
+}
+
 const Store = {
   KEY: 'kalemat-save-v1',
   data: null,
   load() {
-    try { this.data = JSON.parse(localStorage.getItem(this.KEY)) || {}; }
-    catch (e) { this.data = {}; }
-    if (!this.data.days) this.data.days = {};
-    if (!this.data.stats) this.data.stats = {};
+    let parsed = null;
+    try { parsed = JSON.parse(localStorage.getItem(this.KEY)); }
+    catch (e) { parsed = null; }
+    this.data = _saneDataK(parsed);
     return this.data;
   },
-  save() { localStorage.setItem(this.KEY, JSON.stringify(this.data)); },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) {} },
   day(dateKey) {
-    if (!this.data.days[dateKey]) this.data.days[dateKey] = {};
+    if (!_isObjK(this.data)) this.data = _saneDataK(null);
+    if (!_isObjK(this.data.days)) this.data.days = {};
+    if (!_isObjK(this.data.days[dateKey])) this.data.days[dateKey] = {};
     return this.data.days[dateKey];
   },
   stats(gameId) {
-    if (!this.data.stats[gameId]) {
+    if (!_isObjK(this.data)) this.data = _saneDataK(null);
+    if (!_isObjK(this.data.stats)) this.data.stats = {};
+    if (!_isObjK(this.data.stats[gameId])) {
       this.data.stats[gameId] = { played: 0, won: 0, streak: 0, bestStreak: 0, lastWinDay: null, totalScore: 0 };
+    } else {
+      this.data.stats[gameId] = _saneStatK(this.data.stats[gameId]);
     }
     return this.data.stats[gameId];
   }
@@ -289,7 +347,8 @@ const BADGES = [
 ];
 
 function checkNewBadges(gameId, dateKey, won, extra) {
-  if (!Store.data.badges) Store.data.badges = {};
+  if (!_isObjK(Store.data)) Store.data = _saneDataK(null);
+  if (!_isObjK(Store.data.badges)) Store.data.badges = {};
   const ctx = { gameId, dateKey, won, extra: extra || {} };
   const fresh = [];
   BADGES.forEach(b => {

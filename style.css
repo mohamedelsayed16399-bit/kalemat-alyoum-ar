@@ -661,3 +661,15 @@ html, body {
   .nudge { font-size: .62rem; padding: 3px 7px; margin: 0 0 2px; }
   .nudge .btn.small { padding: 2px 7px; font-size: .6rem; }
 }
+
+/* SIM-FIX-4: tap targets truly below 44px (icon/calendar/close/input) */
+.icon-btn{width:44px;height:44px;min-width:44px;min-height:44px}
+.cal-head button{width:44px;height:44px;min-width:44px;min-height:44px}
+.modal .close-x{width:44px;height:44px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.name-input{min-height:44px}
+.key{min-height:44px}
+@media (max-height:900px){
+  .icon-btn{width:44px;height:44px}
+  .key{height:44px}
+  .key.wide.enter,.key.wide.del{height:44px;min-height:44px}
+}
