@@ -41,7 +41,8 @@
     // تلميح اليوم: يكشف حرفًا واحدًا بموضعه، مرة واحدة في اليوم
     const hintBtn = area.querySelector('#w-hint');
     if (st.hint != null || st.status !== 'playing') hintBtn.disabled = true;
-    hintBtn.onclick = () => {
+
+    function revealHint() {
       if (st.status !== 'playing' || st.hint != null) return;
       const sol = AR.letters(solution);
       const known = [false, false, false, false, false];
@@ -56,7 +57,33 @@
       if (keyStates[ch] !== 'correct') { keyStates[ch] = 'correct'; paintKb(); }
       toast('💡 الحرف رقم ' + AR.toArDigits(i + 1) + ' هو «' + ch + '»');
       Sfx.play('good');
-    };
+      clearHintOffer();
+    }
+    hintBtn.onclick = revealHint;
+
+    // تلميح تلقائي بعد محاولتين فاشلتين: يقترح المساعدة في مكانها بدل أن يغلق اللاعب اللعبة
+    function clearHintOffer() {
+      const o = area.querySelector('#w-hint-offer');
+      if (o) o.remove();
+      const pl = area.querySelector('.practice-link');
+      if (pl) pl.style.display = '';
+    }
+    function maybeOfferHint() {
+      if (st.status !== 'playing' || st.hint != null || st.guesses.length < 2) return;
+      if (area.querySelector('#w-hint-offer')) return;
+      const act = area.querySelector('#w-actions');
+      if (!act) return;
+      const box = document.createElement('div');
+      box.id = 'w-hint-offer';
+      box.className = 'hint-offer';
+      box.innerHTML = '<span>تعثرت مرتين — تحب تلميحا يكشف حرفا في مكانه؟</span>' +
+        '<button class="btn ghost small" id="w-hint2">💡 اكشف حرفا</button>';
+      act.appendChild(box);
+      box.querySelector('#w-hint2').onclick = revealHint;
+      const pl = area.querySelector('.practice-link');
+      if (pl) pl.style.display = 'none';
+    }
+    maybeOfferHint();
 
     const board = area.querySelector('#board');
     for (let r = 0; r < 6; r++) {
@@ -187,6 +214,7 @@
         setTimeout(() => endScreen(false), 6 * 130 + 300);
       }
       Store.save();
+      if (st.status === 'playing') setTimeout(maybeOfferHint, 6 * 130 + 350);
     }
 
     function endScreen(won) {
