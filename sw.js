@@ -1,4 +1,4 @@
-const CACHE = 'kalemat-v22';
+const CACHE = 'kalemat-v23';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,8 @@ const ASSETS = [
   './game-define.js',
   './game-anagram.js',
   './game-missing.js',
+  './data-ladders.js',
+  './game-ladder.js',
   './app.js',
   './manifest.webmanifest',
   './icon-192.png',
