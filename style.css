@@ -540,3 +540,10 @@ html, body {
   .foot { padding: 4px 2px 6px; gap: 6px; }
   .foot-btn { padding: 7px; font-size: .8rem; }
 }
+
+/* sim-fix3: 200% zoom / narrow viewport overflow */
+.topbar{flex-wrap:wrap}
+.brand{min-width:0}
+.row{max-width:100%}
+.tile{min-width:0;flex-shrink:1}
+.tab{min-width:0}
