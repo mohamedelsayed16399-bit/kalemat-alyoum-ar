@@ -145,8 +145,10 @@ const App = {
           const g = GAMES.find(x => x.id === this.active);
           const done = (Store.day(this.dateKey) || {})[this.active];
           // الجولة ٥٦ — لو اللعبة خلصت، الشريحة بتقول للاعب ييجي بكرة بدل ما تسيبه
-          cd.textContent = done && g
-            ? '✅ خلصت «' + g.name + '» النهاردة — بكرة ألغاز جديدة بعد ' + left
+          const isDone = !!(done && g);
+          cd.classList.toggle('done', isDone);
+          cd.textContent = isDone
+            ? '✅ خلصت النهاردة — بكرة ألغاز جديدة بعد ' + left
             : '⏳ تحدٍ جديد بعد ' + left;
         };
         tick();
