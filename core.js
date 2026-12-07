@@ -73,6 +73,7 @@ function _saneDataK(x) {
 const Store = {
   KEY: 'kalemat-save-v1',
   data: null,
+  saveOk: true,
   load() {
     let parsed = null;
     try { parsed = JSON.parse(localStorage.getItem(this.KEY)); }
@@ -80,7 +81,23 @@ const Store = {
     this.data = _saneDataK(parsed);
     return this.data;
   },
-  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) {} },
+  // الجولة ٣٦ — لو المتصفح رفض الحفظ (تصفح خاص أو مساحة ممتلئة) اللاعب لازم يعرف بدل ما يخسر تقدمه بصمت
+  save() {
+    try {
+      localStorage.setItem(this.KEY, JSON.stringify(this.data));
+      this.saveOk = true;
+      return true;
+    } catch (e) {
+      this.saveOk = false;
+      if (!this._warned) {
+        this._warned = true;
+        setTimeout(() => {
+          try { toast('⚠️ المتصفح مش بيحفظ تقدمك — افتح اللعبة في نافذة عادية مش تصفح خاص', 4600); } catch (_) {}
+        }, 900);
+      }
+      return false;
+    }
+  },
   day(dateKey) {
     if (!_isObjK(this.data)) this.data = _saneDataK(null);
     if (!_isObjK(this.data.days)) this.data.days = {};
