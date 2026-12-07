@@ -79,8 +79,8 @@
           '</div>' +
           '<div class="options" id="opts"></div>' +
           '<div class="practice-link">' +
-            '<button class="btn ghost small" id="m-hint"' + (day[ID + 'h'] ? ' disabled' : '') + '>💡 ٥٠/٥٠ — مرة واحدة</button> ' +
-            '<button class="btn ghost small" id="m-practice">🎯 وضع التدريب</button>' +
+            '<button class="btn ghost small" id="m-hint"' + (day[ID + 'h'] ? ' disabled' : '') + '>' + ico('bulb') + ' ٥٠/٥٠ — مرة واحدة</button> ' +
+            '<button class="btn ghost small" id="m-practice">' + ico('target') + ' وضع التدريب</button>' +
           '</div>' +
         '</div>';
       area.querySelector('#m-practice').onclick = () => practice(area, dateKey);
@@ -153,9 +153,9 @@
             ).join('') +
           '</div>' +
           '<div class="btn-row">' +
-            '<button class="btn" id="m-share">📤 شارك النتيجة</button>' +
+            '<button class="btn" id="m-share">' + ico('share') + ' شارك النتيجة</button>' +
             '<button class="btn ghost" id="m-next">اللعبة التالية ←</button>' +
-            '<button class="btn ghost" id="m-practice2">🎯 تدريب</button>' +
+            '<button class="btn ghost" id="m-practice2">' + ico('target') + ' تدريب</button>' +
           '</div>' +
         '</div>';
       area.querySelector('#m-practice2').onclick = () => practice(area, dateKey);
@@ -296,7 +296,7 @@
             ).join('') +
           '</div>' +
           '<div class="btn-row">' +
-            '<button class="btn" id="mp-again">🔄 جولة جديدة</button>' +
+            '<button class="btn" id="mp-again">' + ico('refresh') + ' جولة جديدة</button>' +
             '<button class="btn ghost" id="mp-back2">لعبة اليوم ←</button>' +
           '</div>' +
         '</div>';
