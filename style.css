@@ -212,7 +212,8 @@ html, body {
 .options.single { grid-template-columns: 1fr; }
 .opt {
   border: 2px solid var(--line);
-  background: var(--bg2);
+  background: var(--card2);
+  box-shadow: 0 3px 0 rgba(0,0,0,.42), 0 8px 16px rgba(0,0,0,.20);
   color: var(--text);
   border-radius: 12px;
   padding: 13px 10px;
@@ -244,19 +245,26 @@ html, body {
 
 /* missing letter word */
 .missing-word {
-  display: flex; gap: 8px; justify-content: center;
-  margin: 16px 0 4px; direction: rtl;
+  display: flex; gap: 2px; justify-content: center;
+  margin: 18px 0 8px; direction: rtl;
+  padding: 0;
 }
+/* الحروف بتتعرض مش بتتداس: من غير حدود ولا صندوق، والمسافة بينها ضيقة فتبان كلمة واحدة */
 .m-letter {
-  width: 48px; height: 56px;
-  border-radius: 10px;
-  background: var(--bg2);
-  border: 2px solid var(--line);
+  width: 44px; height: 56px;
+  border-radius: 8px;
+  background: transparent;
+  border: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 1.6rem; font-weight: 800;
+  font-size: 2rem; font-weight: 800;
+  color: var(--text);
 }
-.m-letter.blank { border-color: var(--accent); border-style: dashed; color: var(--accent); }
-.m-letter.fixed-correct { background: var(--green); border-color: var(--green); color: #fff; }
+.m-letter.blank {
+  color: var(--accent);
+  background: rgba(245,184,61,.15);
+  box-shadow: inset 0 -3px 0 0 var(--accent);
+}
+.m-letter.fixed-correct { background: var(--green); box-shadow: none; color: #fff; }
 
 /* anagram */
 .hive { display: flex; gap: 6px; justify-content: center; margin: 12px 0; direction: rtl; flex-wrap: wrap; }
@@ -429,7 +437,7 @@ body.toasting .brand { opacity: 0; }
 @media (max-width: 380px) {
   .tile { width: 46px; height: 52px; font-size: 1.45rem; }
   .key { height: 46px; font-size: 1rem; }
-  .m-letter { width: 42px; height: 50px; }
+  .m-letter { width: 40px; height: 50px; font-size: 1.75rem; }
 }
 @media (min-height: 760px) {
   .tile { width: 58px; height: 62px; }
@@ -608,7 +616,7 @@ body.toasting .brand { opacity: 0; }
   .options { gap: 6px; margin-top: 8px; }
   .opt { padding: 9px 8px; font-size: .95rem; }
   .def-text { font-size: 1rem; line-height: 1.65; padding: 10px; min-height: 50px; }
-  .m-letter { width: 38px; height: 44px; font-size: 1.35rem; }
+  .m-letter { width: 36px; height: 44px; font-size: 1.6rem; }
   .modal { padding: 12px; max-height: 90vh; }
 }
 
@@ -749,8 +757,8 @@ body.toasting .brand { opacity: 0; }
 @media (max-width: 380px) {
   .hive { gap: 6px; max-width: 100%; }
   .hive-letter { width: 44px; height: 44px; font-size: 1.3rem; }
-  .m-letter { width: 44px; height: 44px; font-size: 1.55rem; }
-  .m-letter.blank { width: 44px; height: 44px; }
+  .m-letter { width: 40px; height: 48px; font-size: 1.7rem; }
+  .m-letter.blank { width: 40px; height: 48px; }
   #l-go { grid-column: span 2; }
 }
 
