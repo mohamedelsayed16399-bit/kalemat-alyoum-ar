@@ -141,6 +141,12 @@ const Daily = {
   },
   pick(arr, key, salt) {
     return arr[Math.floor(this.rng(key, salt)() * arr.length)];
+  },
+  // الجولة ٣٧ — محتوى إضافي للأيام القادمة فقط: ألغاز الأيام السابقة واليوم تبقى كما هي بالحرف
+  pickFuture(base, extra, key, salt) {
+    const add = (Array.isArray(extra) && key > this.todayKey()) ? extra : [];
+    const pool = add.length ? base.concat(add) : base;
+    return pool[Math.floor(this.rng(key, salt)() * pool.length)];
   }
 };
 
