@@ -72,15 +72,15 @@
           '<div class="ana-actions">' +
             '<button class="btn ana-go" id="ana-go">تحقق ✓</button>' +
             '<div class="ana-sub">' +
-              '<button class="btn small ghost" id="ana-del">حذف حرف ⌫</button>' +
+              '<button class="btn small ghost" id="ana-del">حذف حرف ' + ico('backspace') + '</button>' +
               '<button class="btn small ghost" id="ana-clear">مسح الكلمة</button>' +
-              '<button class="btn small ghost" id="ana-shuffle">خلط 🔀</button>' +
+              '<button class="btn small ghost" id="ana-shuffle">خلط ' + ico('shuffle') + '</button>' +
             '</div>' +
           '</div>' +
           '<div id="ana-meter">' + meter() + '</div>' +
           '<div class="found-list" id="found"></div>' +
           '<div class="btn-row" id="ana-end"></div>' +
-          (isPractice ? '' : '<div class="practice-link"><button class="btn ghost small" id="ana-hint"' + (day[ID + 'h'] ? ' disabled' : '') + '>💡 تلميح — مرة واحدة</button> <button class="btn ghost small" id="ana-practice">🎯 وضع التدريب</button></div>') +
+          (isPractice ? '' : '<div class="practice-link"><button class="btn ghost small" id="ana-hint"' + (day[ID + 'h'] ? ' disabled' : '') + '>' + ico('bulb') + ' تلميح — مرة واحدة</button> <button class="btn ghost small" id="ana-practice">' + ico('target') + ' وضع التدريب</button></div>') +
         '</div>';
       if (!isPractice) {
         const pb = area.querySelector('#ana-practice');
@@ -208,11 +208,11 @@
               '</div></details>' +
             '<div class="btn-row">' +
               (isPractice
-                ? '<button class="btn" id="a-again">🔄 جولة جديدة</button>' +
+                ? '<button class="btn" id="a-again">' + ico('refresh') + ' جولة جديدة</button>' +
                   '<button class="btn ghost" id="a-back">لعبة اليوم ←</button>'
-                : '<button class="btn" id="a-share">📤 شارك النتيجة</button>' +
+                : '<button class="btn" id="a-share">' + ico('share') + ' شارك النتيجة</button>' +
                   '<button class="btn ghost" id="a-next">اللعبة التالية ←</button>' +
-                  '<button class="btn ghost" id="a-practice2">🎯 تدريب</button>') +
+                  '<button class="btn ghost" id="a-practice2">' + ico('target') + ' تدريب</button>') +
             '</div>' +
           '</div>';
         if (isPractice) {
