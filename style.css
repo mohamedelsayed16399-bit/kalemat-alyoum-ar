@@ -380,6 +380,9 @@ html, body {
   transition: opacity .25s;
 }
 .toast.hidden { opacity: 0; pointer-events: none; }
+/* الجولة ٤٨ — أثناء التوست يخفت عنوان اللعبة فلا يظهر نص مقطوع تحته */
+.brand { transition: opacity .15s; }
+body.toasting .brand { opacity: 0; }
 
 .foot {
   display: flex; gap: 8px;
