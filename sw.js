@@ -1,4 +1,4 @@
-const CACHE = 'kalemat-alyoum-ar-v57';
+const CACHE = 'kalemat-alyoum-ar-v58';
 const PREFIX = 'kalemat-alyoum-ar-';
 const LEGACY = ['kalemat-v35'];
 function isOwnCache(k) { return (k.startsWith(PREFIX) || LEGACY.indexOf(k) !== -1) && k !== CACHE; }
