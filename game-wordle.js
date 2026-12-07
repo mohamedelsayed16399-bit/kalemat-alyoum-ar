@@ -25,7 +25,7 @@
 
     area.innerHTML =
       '<div class="panel">' +
-        '<h2>كلمة اليوم <span class="streak-pill">🔥 ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
+        '<h2>كلمة اليوم <span class="streak-pill">' + ico('flame') + ' ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
         '<div class="sub">خمّن الكلمة من ٥ حروف — عندك ٦ محاولات</div>' +
         '<div class="board" id="board"></div>' +
         '<div class="kb" id="kb"></div>' +
@@ -310,7 +310,7 @@
       const act = area.querySelector('#w-actions');
       act.innerHTML =
         '<div style="text-align:center;width:100%">' +
-          '<div class="result-emoji">' + (won ? '🎉' : '💡') + '</div>' +
+          '<div class="result-emoji">' + ico(won ? 'trophy' : 'bulb') + '</div>' +
           '<div class="result-title">' + (won ? praise[tries] : 'الكلمة كانت: ' + solution) + '</div>' +
           '<div class="result-sub">' + (won ? 'حللتها في ' + AR.toArDigits(tries) + ' من ٦ محاولات' + (st.hint != null ? ' — بمساعدة تلميح 💡' : '') : 'حظ أوفر غدا!') + '</div>' +
           '<div class="btn-row">' +
@@ -389,7 +389,7 @@
       const pr = Store.data.practice;
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>وضع التدريب 🎯</h2>' +
+          '<h2>وضع التدريب ' + ico('target') + '</h2>' +
           '<div class="sub">كلمات عشوائية بلا حدود — لا تؤثر على سلسلتك. رصيدك: ' + AR.toArDigits(pr.w) + ' فوز من ' + AR.toArDigits(pr.p) + '</div>' +
           '<div class="board" id="p-board"></div>' +
           '<div class="kb" id="p-kb"></div>' +
@@ -534,7 +534,7 @@
         const act = area.querySelector('#p-actions');
         act.innerHTML =
           '<div style="text-align:center;width:100%">' +
-            '<div class="result-emoji">' + (won ? '🎉' : '💡') + '</div>' +
+            '<div class="result-emoji">' + ico(won ? 'trophy' : 'bulb') + '</div>' +
             '<div class="result-title">' + (won ? 'أحسنت!' : 'الكلمة كانت: ' + solution) + '</div>' +
             '<div class="btn-row">' +
               '<button class="btn" id="p-again">' + ico('refresh') + ' كلمة جديدة</button>' +
