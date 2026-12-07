@@ -31,8 +31,8 @@
         '<div class="kb" id="kb"></div>' +
         '<div class="btn-row" id="w-actions"></div>' +
         '<div class="practice-link">' +
-          '<button class="btn ghost small" id="w-hint" title="تلميح — مرة واحدة في اليوم">💡 تلميح</button>' +
-          '<button class="btn ghost small" id="w-practice" title="وضع التدريب — بلا تأثير على سلسلتك">🎯 تدريب</button>' +
+          '<button class="btn ghost small" id="w-hint" title="تلميح — مرة واحدة في اليوم">' + ico('bulb') + ' تلميح</button>' +
+          '<button class="btn ghost small" id="w-practice" title="وضع التدريب — بلا تأثير على سلسلتك">' + ico('target') + ' تدريب</button>' +
         '</div>' +
       '</div>';
 
@@ -78,7 +78,7 @@
       box.id = 'w-hint-offer';
       box.className = 'hint-offer';
       box.innerHTML = '<span>تعثرت مرتين — تحب تلميح؟</span>' +
-        '<button class="btn ghost small" id="w-hint2">💡 اكشف حرفا</button>';
+        '<button class="btn ghost small" id="w-hint2">' + ico('bulb') + ' اكشف حرفا</button>';
       act.appendChild(box);
       box.querySelector('#w-hint2').onclick = revealHint;
       const pl = area.querySelector('.practice-link');
@@ -232,7 +232,7 @@
     enter.onclick = submit;
     const del = document.createElement('button');
     del.className = 'key wide del';
-    del.textContent = 'مسح ⌫';
+    del.innerHTML = 'مسح ' + ico('backspace');
     del.onclick = erase;
     actRow.appendChild(enter);
     actRow.appendChild(del);
@@ -314,7 +314,7 @@
           '<div class="result-title">' + (won ? praise[tries] : 'الكلمة كانت: ' + solution) + '</div>' +
           '<div class="result-sub">' + (won ? 'حللتها في ' + AR.toArDigits(tries) + ' من ٦ محاولات' + (st.hint != null ? ' — بمساعدة تلميح 💡' : '') : 'حظ أوفر غدا!') + '</div>' +
           '<div class="btn-row">' +
-            '<button class="btn" id="w-share">📤 شارك النتيجة</button>' +
+            '<button class="btn" id="w-share">' + ico('share') + ' شارك النتيجة</button>' +
             '<button class="btn ghost" id="w-next">اللعبة التالية ←</button>' +
           '</div>' +
         '</div>';
@@ -395,7 +395,7 @@
           '<div class="kb" id="p-kb"></div>' +
           '<div class="btn-row" id="p-actions"></div>' +
           '<div class="practice-link">' +
-            '<button class="btn ghost small" id="p-hint">💡 تلميح — مرة واحدة</button> ' +
+            '<button class="btn ghost small" id="p-hint">' + ico('bulb') + ' تلميح — مرة واحدة</button> ' +
             '<button class="btn ghost small" id="p-back">العودة لكلمة اليوم ←</button>' +
           '</div>' +
         '</div>';
@@ -461,7 +461,7 @@
       enter.onclick = submit;
       const del = document.createElement('button');
       del.className = 'key wide del';
-      del.textContent = 'مسح ⌫';
+      del.innerHTML = 'مسح ' + ico('backspace');
       del.onclick = erase;
       actRow.appendChild(enter);
       actRow.appendChild(del);
@@ -537,7 +537,7 @@
             '<div class="result-emoji">' + (won ? '🎉' : '💡') + '</div>' +
             '<div class="result-title">' + (won ? 'أحسنت!' : 'الكلمة كانت: ' + solution) + '</div>' +
             '<div class="btn-row">' +
-              '<button class="btn" id="p-again">🔄 كلمة جديدة</button>' +
+              '<button class="btn" id="p-again">' + ico('refresh') + ' كلمة جديدة</button>' +
               '<button class="btn ghost" id="p-back2">كلمة اليوم ←</button>' +
             '</div>' +
           '</div>';
