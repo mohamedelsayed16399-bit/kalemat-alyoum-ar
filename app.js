@@ -176,9 +176,9 @@ const App = {
           // الجولة ٥٦ — لو اللعبة خلصت، الشريحة بتقول للاعب ييجي بكرة بدل ما تسيبه
           const isDone = !!(done && g);
           cd.classList.toggle('done', isDone);
-          cd.textContent = isDone
-            ? '✅ خلصت النهاردة — بكرة ألغاز جديدة بعد ' + left
-            : '⏳ تحدٍ جديد بعد ' + left;
+          cd.innerHTML = isDone
+            ? '<svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg> خلصت النهاردة — بكرة ألغاز جديدة بعد ' + left
+            : '<svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> تحدٍ جديد بعد ' + left;
         };
         tick();
         clearInterval(this._cdT);
