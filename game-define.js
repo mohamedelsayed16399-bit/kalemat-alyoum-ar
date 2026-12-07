@@ -73,8 +73,8 @@
           '<div class="def-text">' + q.def + '</div>' +
           '<div class="options" id="opts"></div>' +
           '<div class="practice-link">' +
-            '<button class="btn ghost small" id="d-hint"' + (day[ID + 'h'] ? ' disabled' : '') + '>💡 ٥٠/٥٠ — مرة واحدة</button> ' +
-            '<button class="btn ghost small" id="d-practice">🎯 وضع التدريب</button>' +
+            '<button class="btn ghost small" id="d-hint"' + (day[ID + 'h'] ? ' disabled' : '') + '>' + ico('bulb') + ' ٥٠/٥٠ — مرة واحدة</button> ' +
+            '<button class="btn ghost small" id="d-practice">' + ico('target') + ' وضع التدريب</button>' +
           '</div>' +
         '</div>';
       area.querySelector('#d-practice').onclick = () => practice(area, dateKey);
@@ -141,9 +141,9 @@
             ).join('') +
           '</div>' +
           '<div class="btn-row">' +
-            '<button class="btn" id="d-share">📤 شارك النتيجة</button>' +
+            '<button class="btn" id="d-share">' + ico('share') + ' شارك النتيجة</button>' +
             '<button class="btn ghost" id="d-next">اللعبة التالية ←</button>' +
-            '<button class="btn ghost" id="d-practice2">🎯 تدريب</button>' +
+            '<button class="btn ghost" id="d-practice2">' + ico('target') + ' تدريب</button>' +
           '</div>' +
         '</div>';
       area.querySelector('#d-practice2').onclick = () => practice(area, dateKey);
@@ -271,7 +271,7 @@
             ).join('') +
           '</div>' +
           '<div class="btn-row">' +
-            '<button class="btn" id="dp-again">🔄 جولة جديدة</button>' +
+            '<button class="btn" id="dp-again">' + ico('refresh') + ' جولة جديدة</button>' +
             '<button class="btn ghost" id="dp-back2">لعبة اليوم ←</button>' +
           '</div>' +
         '</div>';
