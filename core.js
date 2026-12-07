@@ -274,6 +274,11 @@ function recordResult(gameId, dateKey, won, score, extra) {
     st.streak = 0;
   }
   Store.save();
+  // تنبيه السلسلة بعد الفوز: رقم واضح اللاعب يشوفه من غير ما يفتح الإحصائيات
+  if (won && st.streak >= 2) {
+    const g = (typeof GAMES !== 'undefined' && GAMES.find) ? (GAMES.find(x => x.id === gameId) || null) : null;
+    setTimeout(() => toast('🔥 سلسلة ' + AR.toArDigits(st.streak) + ' أيام' + (g ? ' في ' + g.name : '') + ' — كمّل بكرة', 2600), 1200);
+  }
 }
 
 function nextDayCountdown() {
