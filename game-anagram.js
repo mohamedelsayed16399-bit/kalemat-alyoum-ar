@@ -3,7 +3,9 @@
   const ID = 'anagram';
 
   function setFor(dateKey) {
-    return Daily.pick(ANAGRAM_SETS, dateKey, 3);
+    // الجولة ٣٨ — مجموعات جديدة للأيام القادمة فقط، والأيام السابقة تبقى كما هي
+    const extra = (typeof ANAGRAM_DAILY === 'undefined') ? [] : ANAGRAM_DAILY;
+    return Daily.pickFuture(ANAGRAM_SETS, extra, dateKey, 3);
   }
 
   function render(area, dateKey, isArchive, opts) {
