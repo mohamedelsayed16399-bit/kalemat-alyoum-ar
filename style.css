@@ -841,3 +841,10 @@ body.toasting .brand { opacity: 0; }
   .panel.fit.squeeze #w-actions,
   .panel.fit.squeeze .sub { display: none; }
 }
+
+/* الجولة ٦١ — أيقونات SVG للأزرار الوظيفية بدل الإيموجي (مش معتمدة على خط الجهاز) */
+.ico-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ic { width: 1.15em; height: 1.15em; display: inline-block; vertical-align: -0.18em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn .ic { width: 22px; height: 22px; vertical-align: middle; }
+.foot-btn .ic { width: 1.05em; height: 1.05em; }
+.btn .ic, .key .ic { margin-inline-end: 2px; }
