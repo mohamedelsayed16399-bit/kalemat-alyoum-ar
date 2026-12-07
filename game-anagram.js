@@ -2,17 +2,41 @@
 (function () {
   const ID = 'anagram';
 
+  // الجولة ٣٩ — عدل: أى كلمة صحيحة ممكنة من الحروف لازم تُقبل.
+  // ٦٣ مجموعة من ١١٠ كانت بتاخد «كلمة غير صحيحة» على كلمة موجودة فعلا في القاموس.
+  // مقتصرة على الأيام القادمة، لأن زيادة الكلمات بتحرّك الهدف (نصف العدد) فيوم متلعب ما بيتغيّرش.
+  function completeSet(set, dateKey) {
+    if (!set || !set.l || !Array.isArray(set.words)) return set;
+    if (dateKey <= Daily.todayKey()) return set;
+    const have = new Set(set.words.map(w => AR.norm(w)));
+    const counts = {};
+    AR.letters(set.l).forEach(c => { counts[c] = (counts[c] || 0) + 1; });
+    const add = [];
+    Dict.all.forEach(w => {
+      const nn = AR.norm(w);
+      const len = AR.len(nn);
+      if (len < 3 || len > set.l.length) return;
+      if (have.has(nn)) return;
+      const need = {};
+      for (const c of nn) { need[c] = (need[c] || 0) + 1; if (need[c] > (counts[c] || 0)) return; }
+      have.add(nn);
+      add.push(nn);
+    });
+    // الهدف يفضل محسوب على القائمة الأصلية: كلمات مقبولة أكتر، صعوبة زي ما هي
+    return add.length ? { l: set.l, words: set.words.concat(add), base: set.words.length } : set;
+  }
+
   function setFor(dateKey) {
     // الجولة ٣٨ — مجموعات جديدة للأيام القادمة فقط، والأيام السابقة تبقى كما هي
     const extra = (typeof ANAGRAM_DAILY === 'undefined') ? [] : ANAGRAM_DAILY;
-    return Daily.pickFuture(ANAGRAM_SETS, extra, dateKey, 3);
+    return completeSet(Daily.pickFuture(ANAGRAM_SETS, extra, dateKey, 3), dateKey);
   }
 
   function render(area, dateKey, isArchive, opts) {
     const isPractice = !!(opts && opts.practice);
     const puzzle = isPractice ? opts.puzzle : setFor(dateKey);
     const letters = AR.letters(puzzle.l);
-    const target = Math.max(6, Math.round(puzzle.words.length * 0.5));
+    const target = Math.max(6, Math.round((puzzle.base || puzzle.words.length) * 0.5));
     const day = isPractice ? {} : Store.day(dateKey);
     const done = isPractice ? null : day[ID];
     let found = done ? (done.words || []) : [];
