@@ -96,9 +96,25 @@
       }
       board.appendChild(row);
     }
+    setTimeout(() => { try { keepRowVisible(); } catch (_) {} }, 40);
 
     let cur = '';
     const keyStates = {};
+
+    // الجولة ٥٧ — على الموبايل الكيبورد ملزوق تحت، فبنخلّي صف اللعب الحالي ظاهر فوقه على طول
+    function keepRowVisible() {
+      const panel = area.querySelector('.panel');
+      const kb = area.querySelector('.kb');
+      const row = board.children[st.guesses.length];
+      if (!panel || !row) return;
+      const pr = panel.getBoundingClientRect();
+      const rr = row.getBoundingClientRect();
+      const kbH = kb ? kb.getBoundingClientRect().height : 0;
+      const bottom = pr.bottom - kbH;
+      if (rr.bottom > bottom || rr.top < pr.top) {
+        panel.scrollTop += Math.round((rr.top - pr.top) - Math.max(0, (bottom - pr.top - rr.height) / 2));
+      }
+    }
 
     function paintRow(r, guess, fb, animate) {
       const row = board.children[r];
@@ -168,6 +184,7 @@
     function curRowEl() { return board.children[st.guesses.length]; }
 
     function type(ch) {
+      setTimeout(keepRowVisible, 0);
       if (st.status !== 'playing') return;
       if (AR.len(cur) >= 5) return;
       Sfx.play('tap');
@@ -202,6 +219,7 @@
       cur = '';
       const fb = wordleFeedback(guess, solution);
       paintRow(r, guess, fb, true);
+      setTimeout(() => { try { keepRowVisible(); } catch (_) {} }, 420);
       updateKbStates(guess, fb);
       setTimeout(paintKb, 5 * 95);
       if (guess === solution) {
