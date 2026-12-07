@@ -499,7 +499,7 @@ body.toasting .brand { opacity: 0; }
 }
 
 /* الجولة 13 — وضع التدريب */
-.practice-link { margin-top: 10px; text-align: center; }
+.practice-link { margin-top: 10px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .btn.small { padding: 6px 14px; font-size: .85rem; }
 
 /* توزيع تخمينات كلمة اليوم في الإحصائيات */
