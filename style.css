@@ -820,7 +820,7 @@ body.toasting .brand { opacity: 0; }
   .game-area > .panel { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
   .kb { position: sticky; bottom: 0; background: var(--card); padding: 4px 0 2px; z-index: 4; }
   /* كلمة اليوم: اللوحة هي اللي بتتزحلق، والقصّ بيقع على حدود الصفوف (snap) مش في نص صف */
-  .game-area > .panel.fit { overflow: hidden; display: flex; flex-direction: column; height: 100%; margin-block: 0; padding-block: 3px; row-gap: 6px; }
+  .game-area > .panel.fit { overflow: hidden; display: flex; flex-direction: column; justify-content: center; height: 100%; margin-block: 0; padding-block: 3px; row-gap: 6px; }
   /* المسافات بقت من الـrow-gap، فبنلغي هوامش الأبناء عشان الحساب يفضل دقيق */
   .game-area > .panel.fit > * { margin-block: 0; }
   .panel.fit .board { --tile-fit: 34px; }
@@ -831,7 +831,13 @@ body.toasting .brand { opacity: 0; }
   .panel.fit .board.scrolled { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px); mask-image: linear-gradient(to bottom, transparent 0, #000 16px); }
   .panel.fit .row { scroll-snap-align: start; scroll-snap-stop: always; }
   .panel.fit .kb { position: static; flex: 0 0 auto; }
-  .panel.fit.tight .practice-link { display: none; }
+  /* الجولة ٦٠ — لافتة التلميح وأزرار التلميح/التدريب في سطر واحد بدل بلوك كبير */
+.hint-offer { display: flex; align-items: center; gap: 6px; width: 100%; }
+.hint-offer span { flex: 1 1 auto; font-size: .78rem; line-height: 1.3; }
+.hint-offer .btn { flex: 0 0 auto; min-height: 44px; height: 44px; padding: 0 10px; font-size: .78rem; white-space: nowrap; }
+.practice-link { flex-wrap: nowrap; }
+.practice-link .btn.small { flex: 1 1 0; min-height: 44px; height: 44px; padding: 0 8px; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel.fit.tight .practice-link { display: none; }
   .panel.fit.squeeze #w-actions,
   .panel.fit.squeeze .sub { display: none; }
 }
