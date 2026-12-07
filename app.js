@@ -44,7 +44,21 @@ const App = {
     };
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        // نسخة جديدة جاهزة ومنتظرة: اعرض شريط التحديث بدل تفعيل صامت وسط اللعب
+        if (reg.waiting && navigator.serviceWorker.controller) Update.offer(reg.waiting);
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) Update.offer(nw);
+          });
+        });
+        // فحص التحديث لما اللاعب يرجع للتطبيق
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) reg.update().catch(() => {});
+        });
+      }).catch(() => {});
     }
 
     // تحدي صديق عبر رابط ?ch=
@@ -188,10 +202,28 @@ const App = {
     const bRows = '<div class="help-sec"><h3>🏅 الأوسمة</h3><div class="badge-grid">' +
       BADGES.map(b => {
         const got = earned[b.id];
+        let prog = '';
+        if (!got) {
+          if (b.id === 'streak-7' || b.id === 'streak-30') {
+            const need = b.id === 'streak-7' ? 7 : 30;
+            const best = Math.max(0, ...GAMES.map(g => Store.stats(g.id).bestStreak || 0));
+            prog = '<div class="b-prog" style="font-size:.72rem;font-weight:900;color:var(--accent);margin-top:2px">' + AR.toArDigits(Math.min(best, need)) + '/' + AR.toArDigits(need) + '</div>';
+          } else if (b.id === 'anagram-10') {
+            let bestFound = 0;
+            Object.values(Store.data.days).forEach(d => { const a = d && d.anagram; if (a && a.found > bestFound) bestFound = a.found; });
+            prog = '<div class="b-prog" style="font-size:.72rem;font-weight:900;color:var(--accent);margin-top:2px">' + AR.toArDigits(Math.min(bestFound, 10)) + '/١٠</div>';
+          } else if (b.id === 'perfect-5') {
+            let bestCorrect = 0;
+            Object.values(Store.data.days).forEach(d => {
+              ['define', 'missing'].forEach(k => { const x = d && d[k]; if (x && x.correct > bestCorrect) bestCorrect = x.correct; });
+            });
+            prog = '<div class="b-prog" style="font-size:.72rem;font-weight:900;color:var(--accent);margin-top:2px">' + AR.toArDigits(Math.min(bestCorrect, 5)) + '/٥</div>';
+          }
+        }
         return '<div class="badge ' + (got ? 'got' : 'locked') + '">' +
           '<div class="b-ico">' + (got ? b.ico : '🔒') + '</div>' +
           '<div class="b-name">' + b.name + '</div>' +
-          '<div class="b-desc">' + b.desc + '</div></div>';
+          '<div class="b-desc">' + b.desc + '</div>' + prog + '</div>';
       }).join('') + '</div></div>';
     // أرصدة التدريب الحر
     const pr = Store.data.practiceGames || {};
@@ -208,8 +240,45 @@ const App = {
     const prSec = prRows
       ? '<div class="help-sec"><h3>🎯 التدريب الحر (فوز/جولات)</h3><div class="stat-grid">' + prRows + '</div></div>'
       : '';
-    openModal('<h2>📊 إحصائياتك</h2>' + rows + prSec + bRows +
+    const backupSec = '<div class="help-sec"><h3>💾 نسخة احتياطية</h3>' +
+      '<p style="font-size:.85rem;color:var(--muted);margin:0 0 8px">تقدّمك محفوظ على هذا الجهاز وحده. لو غيّرت الموبايل، انسخ الكود من هنا واحفظه، وفي الجهاز الجديد الصقه في «استعادة».</p>' +
+      '<div class="btn-row">' +
+        '<button class="btn ghost small" id="bk-copy">انسخ كود نسختي</button>' +
+        '<button class="btn ghost small" id="bk-restore">استعادة من كود</button>' +
+      '</div></div>';
+    openModal('<h2>📊 إحصائياتك</h2>' + rows + prSec + bRows + backupSec +
       '<div class="result-sub" style="text-align:center">تُحفظ النتائج على جهازك فقط</div>');
+    const bkCopy = document.getElementById('bk-copy');
+    if (bkCopy) {
+      bkCopy.onclick = () => {
+        let code = '';
+        try { code = 'KLM1.' + btoa(unescape(encodeURIComponent(JSON.stringify(Store.data)))); }
+        catch (e) { toast('تعذّر إنشاء النسخة'); return; }
+        copyText(code, 'نُسخ كود النسخة ✓ احفظه في مكان آمن');
+      };
+      document.getElementById('bk-restore').onclick = () => {
+        openModal('<h2>💾 استعادة نسخة</h2>' +
+          '<div class="help-sec"><p>الصق الكود اللي نسخته من جهازك القديم. الاستعادة بتحل محل التقدم الموجود على هذا الجهاز.</p>' +
+          '<textarea id="bk-code" class="name-input" placeholder="KLM1...." ' +
+            'style="width:100%;min-height:120px;font-size:.8rem;line-height:1.6;padding:10px;border-radius:12px;' +
+            'border:1px solid var(--line);background:var(--bg2);color:var(--text);font-family:inherit"></textarea>' +
+          '<div class="btn-row"><button class="btn" id="bk-do">استعيد التقدم</button>' +
+          '<button class="btn ghost" id="bk-cancel">إلغاء</button></div></div>');
+        document.getElementById('bk-cancel').onclick = () => closeModal();
+        document.getElementById('bk-do').onclick = () => {
+          const raw = (document.getElementById('bk-code').value || '').trim();
+          const body = raw.indexOf('KLM1.') === 0 ? raw.slice(5) : raw;
+          let obj = null;
+          try { obj = JSON.parse(decodeURIComponent(escape(atob(body)))); } catch (e) { obj = null; }
+          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) { toast('الكود غير صالح'); return; }
+          Store.data = _saneDataK(obj);
+          Store.save();
+          closeModal();
+          toast('✓ استُعيدت نسختك — جاري التحديث', 2200);
+          setTimeout(() => location.reload(), 1000);
+        };
+      };
+    }
   },
 
   showHelp() {
@@ -388,6 +457,54 @@ const App = {
     };
   }
 };
+
+
+// الجولة ٣٢ — شريط «فيه تحديث»: اللاعب هو اللي يقرر وقت التحديث
+const Update = {
+  worker: null,
+  reloading: false,
+  offer(worker) {
+    this.worker = worker;
+    if (document.getElementById('upd-bar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'upd-bar';
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);' +
+      'max-width:calc(100% - 24px);z-index:9998;display:flex;align-items:center;gap:10px;justify-content:space-between;' +
+      'background:var(--card2);color:var(--text);border:1px solid var(--accent);border-radius:14px;' +
+      'padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:.85rem;font-weight:700;white-space:nowrap';
+    const txt = document.createElement('span');
+    txt.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ' +
+      'style="vertical-align:-2px;margin-inline-end:6px"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>' +
+      'فيه تحديث جديد';
+    const btn = document.createElement('button');
+    btn.id = 'upd-go';
+    btn.className = 'btn small';
+    btn.style.cssText = 'min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--accent);' +
+      'color:#101826;font-weight:900;font-family:inherit;font-size:.9rem;cursor:pointer';
+    btn.textContent = 'تحديث';
+    btn.onclick = () => this.apply(btn);
+    bar.appendChild(txt);
+    bar.appendChild(btn);
+    document.body.appendChild(bar);
+  },
+  apply(btn) {
+    if (this.reloading) return;
+    const w = this.worker;
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ التحديث…'; }
+    if (!w || !navigator.serviceWorker.controller) { location.reload(); return; }
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (this.reloading) return;
+      this.reloading = true;
+      location.reload();
+    });
+    w.postMessage('SKIP_WAITING');
+    // شبكة أمان: لو الإطار ما بعتش controllerchange
+    setTimeout(() => { if (!this.reloading) { this.reloading = true; location.reload(); } }, 3000);
+  }
+};
+window.Update = Update;
 
 window.App = App;
 document.addEventListener('DOMContentLoaded', () => App.init());
