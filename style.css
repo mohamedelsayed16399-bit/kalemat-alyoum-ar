@@ -755,19 +755,6 @@ body.toasting .brand { opacity: 0; }
 }
 
 /* الجولة ٥١ — زرار «؟» لشرح اللعبة داخل كل تاب */
-.panel h2 { display: flex; align-items: center; gap: 8px; }
-.gh {
-  margin-inline-start: auto;
-  flex: 0 0 auto;
-  width: 44px; height: 44px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--card2);
-  color: var(--muted);
-  font-family: inherit; font-size: 1rem; font-weight: 800;
-  cursor: pointer;
-}
-.gh:active { transform: scale(.94); }
 /* مقدمة أول مرة: خمس ألعاب بجملة لكل واحدة */
 .intro-list { margin: 10px 0 4px; }
 .intro-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); }
