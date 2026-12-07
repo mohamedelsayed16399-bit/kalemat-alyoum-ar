@@ -764,14 +764,19 @@ const BkNotice = {
     const el = document.getElementById('bk-nudge');
     if (!el) return;
     const app = document.getElementById('app');
-    if (!this.due()) { el.classList.add('hidden'); return; }
+    if (!this.due()) {
+      el.classList.add('hidden');
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      return;
+    }
     const days = Math.floor((Date.now() - this.last()) / 86400000);
     el.innerHTML = '<span>💾 ' + (this.last() ? 'مرّ ' + AR.toArDigits(days) + ' يوم' : 'لسه') +
       ' من غير نسخة احتياطية — تقدّمك على الجهاز ده وحده</span>' +
       '<button class="btn small" id="bk-go">انسخ نسختي</button>';
     el.querySelector('#bk-go').onclick = () => App.showStats();
     el.classList.remove('hidden');
-    if (app) app.classList.add('has-nudge');
+    // إعادة ضبط مقاس اللوحة بعد ما الشريط ظهر
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
   },
   boot() {
     try {
