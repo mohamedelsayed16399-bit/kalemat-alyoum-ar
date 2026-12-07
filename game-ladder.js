@@ -76,15 +76,12 @@
           kb +
           '<div class="practice-link">' +
             (isPractice ? '' : '<button class="btn ghost small" id="l-practice">🎯 وضع التدريب</button>') +
-            '<button class="btn ghost small" id="l-how">؟ إزاي ألعب</button>' +
           '</div>' +
         '</div>';
       if (!isPractice) {
         const pb = area.querySelector('#l-practice');
         if (pb) pb.onclick = () => practice(area, dateKey);
       }
-      const hb = area.querySelector('#l-how');
-      if (hb) hb.onclick = () => showHow();
       if (st.status === 'playing') {
         cur = [...lastWord()];
         paintInput();
