@@ -686,3 +686,16 @@ html, body {
   .kb-row{gap:2px}
   .foot{gap:4px}
 }
+
+/* الجولة ٣٦ — دخول ناعم للعبة عند التبديل */
+@keyframes gaIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.game-area.ga-in { animation: gaIn .18s ease-out; }
+/* احترام تقليل الحركة: من يطلبها لا يرى اهتزازات ولا رفرفة */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
