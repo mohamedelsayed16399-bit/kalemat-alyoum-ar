@@ -40,7 +40,10 @@
       pr.p++; if (won) pr.w++;
       Store.save();
     }
-    const maxMoves = pz.n + 6;
+    // الجولة ٤٦ — سماحية نسبية: max(ceil(n*1.5), n+3) للأيام الجديدة فقط.
+    // الأيام اللي عدّت تفضل بقاعدتها القديمة (n+6)، والسلالم اللي بتتحفظ بقيمتها mm تفضل عليها.
+    const relativeMoves = Math.max(Math.ceil(pz.n * 1.5), pz.n + 3);
+    const maxMoves = pz.mm || (isPractice ? relativeMoves : (dateKey > '2026-12-07' ? relativeMoves : pz.n + 6));
     let cur = [...pz.s];
     let sel = 0;
 
