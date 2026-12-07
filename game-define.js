@@ -67,7 +67,7 @@
       const q = qs[i];
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>من الوصف 📖 <span class="streak-pill">🔥 ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
+          '<h2>من الوصف ' + ico('book') + ' <span class="streak-pill">' + ico('flame') + ' ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
           '<div class="sub">اقرأ التعريف واختر الكلمة الصحيحة — السؤال ' + AR.toArDigits(i + 1) + ' من ' + AR.toArDigits(ROUNDS) + '</div>' +
           dots() +
           '<div class="def-text">' + q.def + '</div>' +
@@ -129,8 +129,8 @@
       recordResult(ID, dateKey, won, score, { correct: score, of: ROUNDS });
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>من الوصف 📖</h2>' +
-          '<div class="result-emoji">' + (score === 5 ? '🏆' : won ? '🎉' : '📚') + '</div>' +
+          '<h2>من الوصف ' + ico('book') + '</h2>' +
+          '<div class="result-emoji">' + ico(won ? 'trophy' : 'book') + '</div>' +
           '<div class="result-title">' + AR.toArDigits(score) + ' من ' + AR.toArDigits(ROUNDS) + ' إجابات صحيحة</div>' +
           '<div class="result-sub">' + AR.grade(score / ROUNDS) + ' — ' + (score === 5 ? 'علامة كاملة! قاموس يمشي على الأرض 🧠' : won ? 'نتيجة طيبة!' : 'راجع التعريفات وحاول غدا') + '</div>' +
           '<div style="text-align:right;margin-top:12px">' +
@@ -214,7 +214,7 @@
       const q = qs[i];
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>التدريب: من الوصف 🎯</h2>' +
+          '<h2>التدريب: من الوصف ' + ico('target') + '</h2>' +
           '<div class="sub">أسئلة عشوائية بلا تأثير على سلسلتك — السؤال ' + AR.toArDigits(i + 1) + ' من ' + AR.toArDigits(ROUNDS) + '</div>' +
           dots() +
           '<div class="def-text">' + q.def + '</div>' +
@@ -259,8 +259,8 @@
       if (won) FX.celebrate();
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>التدريب: من الوصف 🎯</h2>' +
-          '<div class="result-emoji">' + (score === 5 ? '🏆' : won ? '🎉' : '📚') + '</div>' +
+          '<h2>التدريب: من الوصف ' + ico('target') + '</h2>' +
+          '<div class="result-emoji">' + ico(won ? 'trophy' : 'book') + '</div>' +
           '<div class="result-title">' + AR.toArDigits(score) + ' من ' + AR.toArDigits(ROUNDS) + ' إجابات صحيحة</div>' +
           '<div class="result-sub">رصيدك في التدريب: ' + AR.toArDigits(pr.w) + ' فوز من ' + AR.toArDigits(pr.p) + ' جولة</div>' +
           '<div style="text-align:right;margin-top:12px">' +
