@@ -35,7 +35,6 @@ button,[role="button"],input[type="button"],input[type="submit"],input[type="res
     <div class="brand" id="brand">
       <h1>كلمات اليوم</h1>
       <div class="date-line" id="date-line"></div>
-      <div class="date-line" id="countdown" style="color:var(--accent);font-weight:700"></div>
     </div>
     <div style="display:flex;gap:4px">
       <button id="btn-remind" class="icon-btn" aria-label="تذكير يومي" title="تذكير يومي">⏰</button>
@@ -44,6 +43,8 @@ button,[role="button"],input[type="button"],input[type="submit"],input[type="res
       <button id="btn-help" class="icon-btn" aria-label="طريقة اللعب" title="طريقة اللعب">؟</button>
     </div>
   </header>
+
+  <div class="day-chip" id="countdown"></div>
 
   <div class="nudge hidden" id="streak-nudge"></div>
 
@@ -82,5 +83,36 @@ button,[role="button"],input[type="button"],input[type="submit"],input[type="res
 <script src="data-ladders-extra.js"></script>
 <script src="game-ladder.js"></script>
 <script src="app.js"></script>
+
+<script>
+/* الجولة ٤٤ — الصف النشط في لوحة كلمة اليوم يتسكرولّ جواه لو طلع بره الشاشة */
+(function () {
+  function keepActiveRowVisible() {
+    var board = document.querySelector('#game-area .board');
+    if (!board || !board.children.length) return;
+    var rows = [].slice.call(board.children);
+    var active = null;
+    for (var i = 0; i < rows.length; i++) {
+      if (!rows[i].querySelector('.correct,.present,.absent')) { active = rows[i]; break; }
+    }
+    if (!active) return;
+    var r = active.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    if (r.bottom > vh - 10 || r.top < 4) {
+      try { active.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { active.scrollIntoView(); }
+    }
+  }
+  var t = null;
+  function kick() { if (t) return; t = setTimeout(function () { t = null; keepActiveRowVisible(); }, 60); }
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    while (el && el !== document.body) {
+      if (el.classList && (el.classList.contains('key') || el.classList.contains('tile'))) { kick(); return; }
+      el = el.parentNode;
+    }
+  }, true);
+  document.addEventListener('DOMContentLoaded', keepActiveRowVisible);
+})();
+</script>
 </body>
 </html>
