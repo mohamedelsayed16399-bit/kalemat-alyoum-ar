@@ -63,9 +63,9 @@
       area.innerHTML =
         '<div class="panel">' +
           (isPractice
-            ? '<h2>التدريب: كوّن كلمات 🎯</h2>' +
+            ? '<h2>التدريب: كوّن كلمات ' + ico('target') + '</h2>' +
               '<div class="sub">أحرف عشوائية بلا تأثير على سلسلتك — كل حرف يستخدم مرة واحدة في الكلمة</div>'
-            : '<h2>كوّن كلمات 🧩 <span class="streak-pill">🔥 ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
+            : '<h2>كوّن كلمات ' + ico('puzzle') + ' <span class="streak-pill">' + ico('flame') + ' ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
               '<div class="sub">كوّن كلمات صحيحة من ٣ أحرف فأكثر باستخدام هذه الأحرف — كل حرف يستخدم مرة واحدة في الكلمة</div>') +
           '<div class="hive" id="hive"></div>' +
           '<div class="ana-input empty" id="ana-cur">اضغط الحروف فوق لتكوين كلمة</div>' +
@@ -200,7 +200,7 @@
         }
         end.innerHTML =
           '<div style="text-align:center;width:100%">' +
-            '<div class="result-emoji">' + (won ? '🏆' : '🧩') + '</div>' +
+            '<div class="result-emoji">' + ico(won ? 'trophy' : 'puzzle') + '</div>' +
             '<div class="result-title">' + (won ? AR.grade(found.length / target) + ' كوّنت ' + AR.toArDigits(found.length) + ' كلمة' : 'كوّنت ' + AR.toArDigits(found.length) + ' من ' + AR.toArDigits(target)) + '</div>' +
             '<details style="margin-top:10px;text-align:right"><summary style="cursor:pointer;color:var(--accent);font-weight:700">كل الكلمات الممكنة (' + AR.toArDigits(puzzle.words.length) + ')</summary>' +
               '<div class="found-list" style="margin-top:8px">' +
