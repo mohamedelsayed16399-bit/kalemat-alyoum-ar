@@ -75,7 +75,7 @@
           '<div id="l-hist">' + hist + inputRow + '</div>' +
           kb +
           '<div class="practice-link">' +
-            (isPractice ? '' : '<button class="btn ghost small" id="l-practice">🎯 وضع التدريب</button>') +
+            (isPractice ? '' : '<button class="btn ghost small" id="l-practice">' + ico('target') + ' وضع التدريب</button>') +
           '</div>' +
         '</div>';
       if (!isPractice) {
@@ -156,11 +156,11 @@
             : 'الكلمة الهدف كانت: ' + pz.e + ' — حظ أوفر غدا') + '</div>' +
           '<div class="btn-row">' +
             (isPractice
-              ? '<button class="btn" id="l-again">🔄 لغز جديد</button>' +
+              ? '<button class="btn" id="l-again">' + ico('refresh') + ' لغز جديد</button>' +
                 '<button class="btn ghost" id="l-back">لعبة اليوم ←</button>'
-              : '<button class="btn" id="l-share">📤 شارك النتيجة</button>' +
+              : '<button class="btn" id="l-share">' + ico('share') + ' شارك النتيجة</button>' +
                 '<button class="btn ghost" id="l-next">اللعبة التالية ←</button>' +
-                '<button class="btn ghost" id="l-practice2">🎯 تدريب</button>') +
+                '<button class="btn ghost" id="l-practice2">' + ico('target') + ' تدريب</button>') +
           '</div>' +
         '</div>';
       host.appendChild(div);
