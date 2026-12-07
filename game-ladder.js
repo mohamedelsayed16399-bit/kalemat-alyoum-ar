@@ -74,12 +74,17 @@
           '<div class="ladder-info">غيّر <b>حرفا واحدا</b> في كل خطوة — أقل عدد: ' + AR.toArDigits(pz.n) + ' خطوات — المتبقي: ' + AR.toArDigits(Math.max(0, maxMoves - st.words.length)) + '</div>' +
           '<div id="l-hist">' + hist + inputRow + '</div>' +
           kb +
-          (isPractice ? '' : '<div class="practice-link"><button class="btn ghost small" id="l-practice">🎯 وضع التدريب</button></div>') +
+          '<div class="practice-link">' +
+            (isPractice ? '' : '<button class="btn ghost small" id="l-practice">🎯 وضع التدريب</button>') +
+            '<button class="btn ghost small" id="l-how">؟ إزاي ألعب</button>' +
+          '</div>' +
         '</div>';
       if (!isPractice) {
         const pb = area.querySelector('#l-practice');
         if (pb) pb.onclick = () => practice(area, dateKey);
       }
+      const hb = area.querySelector('#l-how');
+      if (hb) hb.onclick = () => showHow();
       if (st.status === 'playing') {
         cur = [...lastWord()];
         paintInput();
@@ -173,8 +178,21 @@
       App.refreshTabs();
     }
 
+    // الجولة ٤٩ — أول مرة يفتح سلم الكلمات: شرح قصير بدل ما يخمّن القواعد
+    if (!isPractice && !Store.data.ladderIntro) { Store.data.ladderIntro = 1; Store.save(); showHow(); }
     if (done) { paint(); endScreen(done.won); return; }
     paint();
+  }
+
+  function showHow() {
+    openModal('<h2>🪜 سلم الكلمات — إزاي تلعب</h2>' +
+      '<div class="help-sec"><p>عندك <b>كلمة بداية</b> وكلمة <b>هدف</b>، والمطلوب توصل من البداية للهدف.</p></div>' +
+      '<div class="help-sec"><p>كل خطوة تغيّر <b>حرفا واحدا بس</b> في الكلمة اللي قبلها. مثال على خطوة: <b>بخل</b> ← <b>دخل</b> (الباء بقت دال، وباقي الحروف زي ما هي).</p></div>' +
+      '<div class="help-sec"><p>كل كلمة تدخلها لازم تكون <b>كلمة عربية موجودة في القاموس</b>، مش أي تركيبة حروف.</p></div>' +
+      '<div class="help-sec"><p><b>أقل عدد</b> = أقصر طريق ممكن للهدف. <b>المتبقي</b> = المحاولات اللي فاضلة لك؛ لو خلصت قبل ما توصل، اللغز يخسر.</p></div>' +
+      '<div class="btn-row" style="margin-top:12px"><button class="btn" id="how-ok">فهمت — يلا نلعب</button></div>');
+    const ok = document.getElementById('how-ok');
+    if (ok) ok.onclick = () => closeModal();
   }
 
   function shareText(dateKey) {
