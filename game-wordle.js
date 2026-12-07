@@ -108,7 +108,7 @@
         tile.classList.add('filled');
         if (fb) {
           const apply = () => { tile.classList.add(fb[i], 'reveal'); };
-          animate ? setTimeout(apply, i * 130) : apply();
+          animate ? setTimeout(apply, i * 95) : apply();
         }
       });
     }
@@ -203,21 +203,29 @@
       const fb = wordleFeedback(guess, solution);
       paintRow(r, guess, fb, true);
       updateKbStates(guess, fb);
-      setTimeout(paintKb, 5 * 130);
+      setTimeout(paintKb, 5 * 95);
       if (guess === solution) {
         st.status = 'won';
         Sfx.play('win');
         FX.celebrate();
+        // نبضة على صف الفوز بعد آخر قلبة
+        setTimeout(() => {
+          const row = board.children[r];
+          if (row && row.animate) {
+            row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }],
+              { duration: 340, easing: 'ease-out' });
+          }
+        }, 5 * 95 + 40);
         recordResult(ID, dateKey, true, 7 - st.guesses.length, { tries: st.guesses.length });
-        setTimeout(() => endScreen(true), 6 * 130 + 300);
+        setTimeout(() => endScreen(true), 6 * 95 + 300);
       } else if (st.guesses.length >= 6) {
         st.status = 'lost';
         Sfx.play('lose');
         recordResult(ID, dateKey, false, 0, { tries: 6 });
-        setTimeout(() => endScreen(false), 6 * 130 + 300);
+        setTimeout(() => endScreen(false), 6 * 95 + 300);
       }
       Store.save();
-      if (st.status === 'playing') setTimeout(maybeOfferHint, 6 * 130 + 350);
+      if (st.status === 'playing') setTimeout(maybeOfferHint, 6 * 95 + 350);
     }
 
     function endScreen(won) {
@@ -336,7 +344,7 @@
           tile.classList.add('filled');
           if (fb) {
             const apply = () => { tile.classList.add(fb[i], 'reveal'); };
-            setTimeout(apply, i * 130);
+            setTimeout(apply, i * 95);
           }
         });
       }
@@ -429,7 +437,7 @@
         const fb = wordleFeedback(guess, solution);
         paintRow(r, guess, fb);
         updateKbStates(guess, fb);
-        setTimeout(paintKb, 5 * 130);
+        setTimeout(paintKb, 5 * 95);
         if (guess === solution) {
           status = 'won';
           Store.data.practice.p++;
@@ -437,13 +445,13 @@
           Store.save();
           Sfx.play('win');
           FX.celebrate();
-          setTimeout(() => endScreen(true), 6 * 130 + 300);
+          setTimeout(() => endScreen(true), 6 * 95 + 300);
         } else if (guesses.length >= 6) {
           status = 'lost';
           Store.data.practice.p++;
           Store.save();
           Sfx.play('lose');
-          setTimeout(() => endScreen(false), 6 * 130 + 300);
+          setTimeout(() => endScreen(false), 6 * 95 + 300);
         }
       }
       function endScreen(won) {
