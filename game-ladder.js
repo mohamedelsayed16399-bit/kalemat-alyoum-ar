@@ -8,7 +8,9 @@
   ];
 
   function puzzleFor(dateKey) {
-    return Daily.pick(LADDERS, dateKey, 1);
+    // الجولة ٣٧ — سلالم جديدة للأيام القادمة فقط
+    const extra = (typeof LADDERS_DAILY === 'undefined') ? [] : LADDERS_DAILY;
+    return Daily.pickFuture(LADDERS, extra, dateKey, 1);
   }
 
   function stateFor(dateKey) {
