@@ -69,7 +69,7 @@
       const letters = AR.letters(q.word);
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>الحرف الناقص 🔍 <span class="streak-pill">🔥 ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
+          '<h2>الحرف الناقص ' + ico('search') + ' <span class="streak-pill">' + ico('flame') + ' ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
           '<div class="sub">أكمل الكلمة بالحرف المناسب — الجولة ' + AR.toArDigits(i + 1) + ' من ' + AR.toArDigits(ROUNDS) + '</div>' +
           dots() +
           '<div class="missing-word">' +
@@ -144,7 +144,7 @@
       area.innerHTML =
         '<div class="panel">' +
           '<h2>الحرف الناقص 🔍</h2>' +
-          '<div class="result-emoji">' + (score === 5 ? '🏆' : won ? '🎉' : '🔍') + '</div>' +
+          '<div class="result-emoji">' + ico(won ? 'trophy' : 'search') + '</div>' +
           '<div class="result-title">' + AR.toArDigits(score) + ' من ' + AR.toArDigits(ROUNDS) + ' صحيحة</div>' +
           '<div class="result-sub">' + AR.grade(score / ROUNDS) + ' — ' + (score === 5 ? 'عين صقر! ما فاتك حرف 🦅' : won ? 'أداء قوي!' : 'تدرّب أكثر وستتحسن') + '</div>' +
           '<div style="margin-top:12px;text-align:center;font-size:1.15rem;font-weight:800;line-height:2.2">' +
@@ -231,7 +231,7 @@
       const letters = AR.letters(q.word);
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>التدريب: الحرف الناقص 🎯</h2>' +
+          '<h2>التدريب: الحرف الناقص ' + ico('target') + '</h2>' +
           '<div class="sub">كلمات عشوائية بلا تأثير على سلسلتك — الجولة ' + AR.toArDigits(i + 1) + ' من ' + AR.toArDigits(ROUNDS) + '</div>' +
           dots() +
           '<div class="missing-word">' +
@@ -286,8 +286,8 @@
       if (won) FX.celebrate();
       area.innerHTML =
         '<div class="panel">' +
-          '<h2>التدريب: الحرف الناقص 🎯</h2>' +
-          '<div class="result-emoji">' + (score === 5 ? '🏆' : won ? '🎉' : '🔍') + '</div>' +
+          '<h2>التدريب: الحرف الناقص ' + ico('target') + '</h2>' +
+          '<div class="result-emoji">' + ico(won ? 'trophy' : 'search') + '</div>' +
           '<div class="result-title">' + AR.toArDigits(score) + ' من ' + AR.toArDigits(ROUNDS) + ' صحيحة</div>' +
           '<div class="result-sub">رصيدك في التدريب: ' + AR.toArDigits(pr.w) + ' فوز من ' + AR.toArDigits(pr.p) + ' جولة</div>' +
           '<div style="margin-top:12px;text-align:center;font-size:1.15rem;font-weight:800;line-height:2.2">' +
