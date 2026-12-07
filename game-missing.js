@@ -19,9 +19,17 @@
       const missing = letters[pos];
       const opts = new Set([missing]);
       let g2 = 0;
+      // الجولة ٣٨ — عدل حقيقي: ما ينفعش يكون فيه حرف تانى بيكوّن كلمة صحيحة،
+      // وإلا اللاعب يختار إجابة صح ويتحسب غلط. مطبّق على الأيام القادمة فقط حتى لا يتغيّر لغز يوم سبق لعبه.
+      const fair = dateKey > Daily.todayKey();
       while (opts.size < 4 && g2++ < 100) {
         const c = POOL[Math.floor(rnd() * POOL.length)];
-        if (c !== missing) opts.add(c);
+        if (c === missing) continue;
+        if (fair) {
+          const alt = letters.slice(0, pos).join('') + c + letters.slice(pos + 1).join('');
+          if (Dict.has(AR.norm(alt))) continue;
+        }
+        opts.add(c);
       }
       const arr = [...opts].sort(() => rnd() - 0.5);
       qs.push({ word: w, pos, missing, options: arr });
