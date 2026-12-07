@@ -34,6 +34,15 @@
     let i = 0, score = 0;
     const marks = [];
 
+    // استئناف جولة لم تكتمل: لو أغلق اللاعب التطبيق في منتصف الأسئلة يكمل من حيث توقف
+    const pkey = ID + 'p';
+    const saved = day[pkey];
+    if (!done && saved && Array.isArray(saved.marks) && saved.marks.length > 0 && saved.marks.length < ROUNDS) {
+      saved.marks.forEach(m => marks.push(!!m));
+      i = marks.length;
+      score = marks.filter(Boolean).length;
+    }
+
     function dots() {
       let h = '<div class="q-progress">';
       for (let k = 0; k < ROUNDS; k++) {
@@ -88,6 +97,8 @@
       const q = qs[i];
       const right = opt === q.answer;
       marks.push(right);
+      day[pkey] = { marks: marks.slice() };
+      Store.save();
       if (right) { score++; Sfx.play('good'); } else Sfx.play('bad');
       area.querySelectorAll('.opt').forEach(b => {
         b.disabled = true;
@@ -105,6 +116,7 @@
     function finish() {
       const won = score >= 3;
       if (!done) { Sfx.play(won ? 'win' : 'lose'); if (won) FX.celebrate(); }
+      delete day[pkey];
       recordResult(ID, dateKey, won, score, { correct: score, of: ROUNDS });
       area.innerHTML =
         '<div class="panel">' +
@@ -141,6 +153,13 @@
       AR.toArDigits(done.correct) + '/٥ صح\nhttps://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
   }
 
+  // أسئلة التدريب: من القائمة الإضافية أولا حتى لا يرى اللاعب مقدما كلمات ألغاز الأيام القادمة
+  function practiceDefs() {
+    if (typeof DEFS_EXTRA === 'undefined' || !DEFS_EXTRA || !DEFS_EXTRA.length) return DEFS;
+    const clean = DEFS_EXTRA.filter(q => q && q.w && q.d && !DEFS.some(x => AR.norm(x.w) === AR.norm(q.w)));
+    return clean.length >= ROUNDS * 3 ? clean : DEFS;
+  }
+
   // وضع التدريب: أسئلة عشوائية بلا حدود، لا تمس نتيجة اليوم ولا السلسلة
   function practice(area, dateKey) {
     if (!Store.data.practiceGames) Store.data.practiceGames = {};
@@ -149,16 +168,17 @@
     const marks = [];
 
     function pickQs() {
-      const idx = DEFS.map((_, k) => k);
+      const src = practiceDefs();
+      const idx = src.map((_, k) => k);
       for (let k = idx.length - 1; k > 0; k--) {
         const j = Math.floor(Math.random() * (k + 1));
         [idx[k], idx[j]] = [idx[j], idx[k]];
       }
       return idx.slice(0, ROUNDS).map(di => {
-        const q = DEFS[di];
+        const q = src[di];
         const opts = new Set([q.w]);
         while (opts.size < 4) {
-          const d = DEFS[Math.floor(Math.random() * DEFS.length)].w;
+          const d = src[Math.floor(Math.random() * src.length)].w;
           if (AR.len(d) === AR.len(q.w) || Math.random() < 0.4) opts.add(d);
         }
         const arr = [...opts];
