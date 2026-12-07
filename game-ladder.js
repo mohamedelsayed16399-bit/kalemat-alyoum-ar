@@ -65,7 +65,7 @@
         '<div class="kb-row"><button class="key wide" id="l-reset">مسح</button><button class="key wide go" id="l-go">إدخال</button></div></div>';
       area.innerHTML =
         '<div class="panel">' +
-          (isPractice ? '<h2>التدريب: سلم الكلمات 🎯</h2>' : '<h2>سلم الكلمات 🪜</h2>') +
+          (isPractice ? '<h2>التدريب: سلم الكلمات ' + ico('target') + '</h2>' : '<h2>سلم الكلمات ' + ico('ladder') + '</h2>') +
           '<div class="ladder-ends">' +
             '<div class="ladder-end"><div class="le-label">البداية</div><div class="le-word">' + pz.s + '</div></div>' +
             '<div class="ladder-arrow">↓</div>' +
@@ -147,7 +147,7 @@
       const div = document.createElement('div');
       div.innerHTML =
         '<div style="text-align:center;width:100%;margin-top:10px">' +
-          '<div class="result-emoji">' + (won ? '🪜🏆' : '🪜') + '</div>' +
+          '<div class="result-emoji">' + ico(won ? 'trophy' : 'ladder') + '</div>' +
           '<div class="result-title">' + (won
             ? AR.grade(pz.n / st.words.length) + ' وصلت في ' + AR.toArDigits(st.words.length) + ' خطوات'
             : 'انتهت المحاولات!') + '</div>' +
