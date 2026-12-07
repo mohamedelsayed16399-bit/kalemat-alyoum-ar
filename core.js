@@ -245,8 +245,13 @@ function toast(msg, ms = 1800) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.remove('hidden');
+  // الجولة ٤٨ — التوست يحل محل عنوان اللعبة لحظة ظهوره: لا نص مقطوع ولا زر مغطى
+  document.body.classList.add('toasting');
   clearTimeout(t._h);
-  t._h = setTimeout(() => t.classList.add('hidden'), ms);
+  t._h = setTimeout(() => {
+    t.classList.add('hidden');
+    document.body.classList.remove('toasting');
+  }, ms);
 }
 
 function openModal(html) {
