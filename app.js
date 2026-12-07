@@ -24,6 +24,14 @@ const App = {
     const last = Store.data.lastGame;
     this.open(GAMES.some(g => g.id === last) ? last : 'wordle');
     StreakNudge.render();
+    // الجولة ٤٩ — سبب للرجوع بكرة: إشعار مرة واحدة لما ألغاز اليوم تبقى جديدة
+    const todayK = Daily.todayKey();
+    if (Store.data.lastDay && Store.data.lastDay !== todayK) {
+      setTimeout(() => {
+        try { toast('🌅 ألغاز اليوم وصلت — ' + AR.toArDigits(GAMES.length) + ' ألعاب جديدة', 4200); } catch (_) {}
+      }, 1500);
+    }
+    if (Store.data.lastDay !== todayK) { Store.data.lastDay = todayK; Store.save(); }
 
     document.getElementById('btn-stats').onclick = () => this.showStats();
     document.getElementById('btn-help').onclick = () => this.showHelp();
