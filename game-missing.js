@@ -36,6 +36,15 @@
     let i = 0, score = 0;
     const marks = [];
 
+    // استئناف جولة لم تكتمل: لو أغلق اللاعب التطبيق في منتصف الأسئلة يكمل من حيث توقف
+    const pkey = ID + 'p';
+    const saved = day[pkey];
+    if (!done && saved && Array.isArray(saved.marks) && saved.marks.length > 0 && saved.marks.length < ROUNDS) {
+      saved.marks.forEach(m => marks.push(!!m));
+      i = marks.length;
+      score = marks.filter(Boolean).length;
+    }
+
     function dots() {
       let h = '<div class="q-progress">';
       for (let k = 0; k < ROUNDS; k++) {
@@ -96,6 +105,8 @@
       const q = qs[i];
       const right = opt === q.missing;
       marks.push(right);
+      day[pkey] = { marks: marks.slice() };
+      Store.save();
       if (right) { score++; Sfx.play('good'); } else Sfx.play('bad');
       // اكشف الكلمة كاملة
       const tiles = area.querySelectorAll('.m-letter');
@@ -120,6 +131,7 @@
     function finish() {
       const won = score >= 3;
       if (!done) { Sfx.play(won ? 'win' : 'lose'); if (won) FX.celebrate(); }
+      delete day[pkey];
       recordResult(ID, dateKey, won, score, { correct: score, of: ROUNDS });
       area.innerHTML =
         '<div class="panel">' +
@@ -154,11 +166,22 @@
       AR.toArDigits(done.correct) + '/٥ صحيحة\nhttps://mohamedelsayed16399-bit.github.io/kalemat-alyoum-ar/';
   }
 
+  // كلمات التدريب: من القائمة الإضافية أولا حتى لا يرى اللاعب مقدما كلمات ألغاز الأيام القادمة
+  function practiceWords() {
+    const base = (Dict.byLen[4] || []).concat(Dict.byLen[5] || [], Dict.byLen[6] || []);
+    if (typeof MISSING_EXTRA === 'undefined' || !MISSING_EXTRA || !MISSING_EXTRA.length) return base;
+    const clean = MISSING_EXTRA.map(AR.norm).filter(w => {
+      const l = AR.len(w);
+      return l >= 4 && l <= 6 && !(Dict.byLen[l] || []).includes(w);
+    });
+    return clean.length >= ROUNDS * 4 ? clean : base;
+  }
+
   // وضع التدريب: كلمات عشوائية بلا حدود، لا تمس نتيجة اليوم ولا السلسلة
   function practice(area, dateKey) {
     if (!Store.data.practiceGames) Store.data.practiceGames = {};
     const pr = Store.data.practiceGames[ID] = Store.data.practiceGames[ID] || { p: 0, w: 0 };
-    const words = (Dict.byLen[4] || []).concat(Dict.byLen[5] || [], Dict.byLen[6] || []);
+    const words = practiceWords();
     let qs = [], i = 0, score = 0;
     const marks = [];
 
