@@ -245,8 +245,20 @@ function toast(msg, ms = 1800) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.remove('hidden');
-  // الجولة ٤٨ — التوست يحل محل عنوان اللعبة لحظة ظهوره: لا نص مقطوع ولا زر مغطى
+  // الجولة ٤٨ — التوست يحل محل عنوان اللعبة لحظة ظهوره: لا نص مقطوع، ولا زر في الهيدر مغطى
   document.body.classList.add('toasting');
+  const brand = document.querySelector('.brand');
+  const iconsBottom = [...document.querySelectorAll('.topbar .icon-btn')]
+    .reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), 0);
+  const th = t.offsetHeight || 40;
+  let top = 4;
+  if (brand) {
+    const br = brand.getBoundingClientRect();
+    top = Math.round(br.top + br.height / 2 - th / 2);
+  }
+  top = Math.max(top, Math.round(iconsBottom + 2));
+  top = Math.min(top, Math.max(4, innerHeight - th - 8));
+  t.style.top = top + 'px';
   clearTimeout(t._h);
   t._h = setTimeout(() => {
     t.classList.add('hidden');
