@@ -577,6 +577,7 @@ body.toasting .brand { opacity: 0; }
 #bk-nudge > span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bk-nudge .btn.small { flex: 0 0 auto; min-height: 30px; height: 30px; padding: 0 10px; font-size: .72rem; line-height: 1; }
 #bk-nudge .ic, .archive-banner .ic { width: 14px; height: 14px; stroke-width: 2.2; vertical-align: -2px; margin-inline-end: 3px; flex: 0 0 auto; }
+.day-chip .ic { width: 12px; height: 12px; stroke-width: 2.4; vertical-align: -1px; margin-inline-end: 3px; }
 .hint-offer { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; background: rgba(255,193,7,.08); border: 1px solid rgba(255,193,7,.35); border-radius: 10px; padding: 5px 8px; margin-top: 6px; font-size: .78rem; line-height: 1.5; }
 .hint-offer .btn.small { padding: 4px 10px; font-size: .74rem; }
 
