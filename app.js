@@ -743,19 +743,20 @@ const Reminder = {
       '</div>' +
       '<div class="rem-note">التنبيه يوصلك والتطبيق مفتوح أو مستخدم حديثا على هذا الجهاز. لو قفلت المتصفح تماما مش هيوصلك تنبيه — الموقع مش قادر يصحّي متصفحا مقفولا. لو حابب تذكيرا مضمونا، ثبّت اللعبة على شاشتك وافتحها في وقتك.</div>'
     );
-    document.getElementById('rm-save').onclick = async () => {
+    document.getElementById('rm-save').onclick = () => {
       const t = document.getElementById('rm-time').value || '20:00';
       const rec = this.get();
       rec.time = t;
       rec.on = true;
-      if (this.supported() && Notification.permission === 'default') {
-        try { await Notification.requestPermission(); } catch (e) {}
-      }
+      // الجولة ٥٠ — الحفظ قبل طلب الإذن: لو المتصفح ما ردّش على نافذة الإذن، التذكير يفضل محفوظ
       this.save();
       this.paint();
       closeModal();
       toast(this.perm() === 'granted' ? '✓ التذكير مضبوط على ' + t : '✓ حُفظ الوقت — التنبيه يظهر داخل الصفحة', 2800);
       this.boot();
+      if (this.supported() && Notification.permission === 'default') {
+        try { Notification.requestPermission().then(() => this.paint()).catch(() => {}); } catch (e) {}
+      }
     };
     const off = document.getElementById('rm-off');
     if (off) off.onclick = () => { this.get().on = false; this.save(); this.paint(); closeModal(); toast('أُوقف التذكير'); };
