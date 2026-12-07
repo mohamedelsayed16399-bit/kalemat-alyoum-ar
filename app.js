@@ -20,7 +20,9 @@ const App = {
     Store.load();
     this.renderTabs();
     this.renderDateLine();
-    this.open('wordle');
+    // الجولة ٣٥ — يرجع اللاعب لنفس اللعبة اللي كان فيها، مش دايما لكلمة اليوم
+    const last = Store.data.lastGame;
+    this.open(GAMES.some(g => g.id === last) ? last : 'wordle');
     StreakNudge.render();
 
     document.getElementById('btn-stats').onclick = () => this.showStats();
@@ -140,6 +142,7 @@ const App = {
 
   open(id) {
     this.active = id;
+    if (Store.data && Store.data.lastGame !== id) { Store.data.lastGame = id; Store.save(); }
     this.renderTabs();
     const area = document.getElementById('game-area');
     document.onkeydown = null;
@@ -246,15 +249,43 @@ const App = {
         '<button class="btn ghost small" id="bk-copy">انسخ كود نسختي</button>' +
         '<button class="btn ghost small" id="bk-restore">استعادة من كود</button>' +
       '</div></div>';
-    openModal('<h2>📊 إحصائياتك</h2>' + rows + prSec + bRows + backupSec +
+    // ملخص سريع: مجموع النقاط وعدد الأيام اللي لعب فيها
+    let totalPoints = 0;
+    GAMES.forEach(g => { totalPoints += Store.stats(g.id).totalScore || 0; });
+    const playedDays = Object.keys(Store.data.days || {}).filter(k => {
+      const d = Store.data.days[k];
+      return d && GAMES.some(g => d[g.id]);
+    }).length;
+    const summarySec = '<div class="help-sec"><h3>⭐ الحصيلة</h3><div class="stat-grid">' +
+      '<div class="stat-box"><div class="n">' + AR.toArDigits(totalPoints) + '</div><div class="l">مجموع النقاط</div></div>' +
+      '<div class="stat-box"><div class="n">' + AR.toArDigits(playedDays) + '</div><div class="l">يوم لعبت فيه</div></div>' +
+      '</div></div>';
+    openModal('<h2>📊 إحصائياتك</h2>' + summarySec + rows + prSec + bRows + backupSec +
       '<div class="result-sub" style="text-align:center">تُحفظ النتائج على جهازك فقط</div>');
     const bkCopy = document.getElementById('bk-copy');
     if (bkCopy) {
-      bkCopy.onclick = () => {
+      bkCopy.onclick = async () => {
         let code = '';
-        try { code = 'KLM1.' + btoa(unescape(encodeURIComponent(JSON.stringify(Store.data)))); }
+        try { code = await bkEncode(Store.data); }
         catch (e) { toast('تعذّر إنشاء النسخة'); return; }
-        copyText(code, 'نُسخ كود النسخة ✓ احفظه في مكان آمن');
+        openModal('<h2>💾 كود نسختك</h2>' +
+          '<div class="help-sec"><p style="font-size:.85rem;color:var(--muted);margin:0 0 8px">الكود ده فيه كل تقدمك (' +
+            AR.toArDigits(code.length) + ' حرف). احفظه في ملاحظاتك أو ابعته لنفسك، وبعدين الصقه في الجهاز الجديد.</p>' +
+          '<textarea id="bk-out" readonly dir="ltr" ' +
+            'style="width:100%;min-height:110px;font-size:.7rem;line-height:1.5;padding:10px;border-radius:12px;' +
+            'border:1px solid var(--line);background:var(--bg2);color:var(--text);font-family:monospace;word-break:break-all"></textarea>' +
+          '<div class="btn-row" style="margin-top:10px">' +
+            '<button class="btn" id="bk-copy2">📋 انسخ الكود</button>' +
+            '<button class="btn ghost" id="bk-share">📤 شاركه</button>' +
+            '<button class="btn ghost" id="bk-close">إغلاق</button>' +
+          '</div></div>');
+        document.getElementById('bk-out').value = code;
+        document.getElementById('bk-copy2').onclick = () => copyText(code, 'نُسخ كود النسخة ✓ احفظه في مكان آمن');
+        document.getElementById('bk-share').onclick = () => {
+          if (navigator.share) navigator.share({ title: 'كلمات اليوم — نسخة تقدمي', text: code }).catch(() => copyText(code, 'نُسخ كود النسخة ✓'));
+          else copyText(code, 'نُسخ كود النسخة ✓');
+        };
+        document.getElementById('bk-close').onclick = () => closeModal();
       };
       document.getElementById('bk-restore').onclick = () => {
         openModal('<h2>💾 استعادة نسخة</h2>' +
@@ -265,13 +296,14 @@ const App = {
           '<div class="btn-row"><button class="btn" id="bk-do">استعيد التقدم</button>' +
           '<button class="btn ghost" id="bk-cancel">إلغاء</button></div></div>');
         document.getElementById('bk-cancel').onclick = () => closeModal();
-        document.getElementById('bk-do').onclick = () => {
+        document.getElementById('bk-do').onclick = async () => {
           const raw = (document.getElementById('bk-code').value || '').trim();
-          const body = raw.indexOf('KLM1.') === 0 ? raw.slice(5) : raw;
-          let obj = null;
-          try { obj = JSON.parse(decodeURIComponent(escape(atob(body)))); } catch (e) { obj = null; }
-          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) { toast('الكود غير صالح'); return; }
-          Store.data = _saneDataK(obj);
+          const res = await bkDecode(raw);
+          if (!res.ok) {
+            toast(res.why === 'cut' ? 'الكود ناقص أو اتغيّر حرف — انسخه تاني من الجهاز القديم كامل' : 'الكود غير صالح', 3400);
+            return;
+          }
+          Store.data = _saneDataK(res.data);
           Store.save();
           closeModal();
           toast('✓ استُعيدت نسختك — جاري التحديث', 2200);
@@ -505,6 +537,78 @@ const Update = {
   }
 };
 window.Update = Update;
+
+
+// الجولة ٣٤ — كود النسخة الاحتياطية: مضغوط (gzip) + بصمة تكشف أي حرف ناقص أو متغيّر
+function bkSum(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 65521;
+  return h.toString(36);
+}
+function bkB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 4096) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 4096));
+  return btoa(s);
+}
+function bkUnb64(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function bkGzip(text) {
+  const cs = new CompressionStream('gzip');
+  const w = cs.writable.getWriter();
+  w.write(new TextEncoder().encode(text));
+  w.close();
+  const buf = await new Response(cs.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+async function bkGunzip(bytes) {
+  const ds = new DecompressionStream('gzip');
+  const w = ds.writable.getWriter();
+  w.write(bytes);
+  w.close();
+  return await new Response(ds.readable).text();
+}
+// KLZ1 = مضغوط، KLM1 = نص عادي (لو المتصفح لا يدعم الضغط)
+async function bkEncode(data) {
+  const json = JSON.stringify(data);
+  let code;
+  if (typeof CompressionStream !== 'undefined') {
+    try {
+      const b64 = bkB64(await bkGzip(json));
+      code = 'KLZ1.' + b64 + '.' + bkSum(b64);
+    } catch (e) { code = null; }
+  }
+  if (!code) {
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    code = 'KLM1.' + b64 + '.' + bkSum(b64);
+  }
+  return code;
+}
+// يرجع {ok:true, data} أو {ok:false, why:'bad'|'cut'}
+async function bkDecode(raw) {
+  const txt = String(raw || '').trim().replace(/\s+/g, '');
+  let body = txt, zip = false;
+  if (txt.indexOf('KLZ1.') === 0) { body = txt.slice(5); zip = true; }
+  else if (txt.indexOf('KLM1.') === 0) body = txt.slice(5);
+  const parts = body.split('.');
+  const b64 = parts[0] || '';
+  const sum = parts[1] || '';
+  const prefixed = zip || txt.indexOf('KLM1.') === 0;
+  if (!b64) return { ok: false, why: prefixed ? 'cut' : 'bad' };
+  if (sum && sum !== bkSum(b64)) return { ok: false, why: 'cut' };
+  let json = null;
+  try {
+    if (zip) json = await bkGunzip(bkUnb64(b64));
+    else json = decodeURIComponent(escape(atob(b64)));
+  } catch (e) { return { ok: false, why: prefixed ? 'cut' : 'bad' }; }
+  let obj = null;
+  try { obj = JSON.parse(json); } catch (e) { return { ok: false, why: prefixed ? 'cut' : 'bad' }; }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, why: prefixed ? 'cut' : 'bad' };
+  return { ok: true, data: obj };
+}
 
 window.App = App;
 document.addEventListener('DOMContentLoaded', () => App.init());
