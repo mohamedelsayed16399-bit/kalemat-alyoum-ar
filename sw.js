@@ -1,4 +1,4 @@
-const CACHE = 'kalemat-alyoum-ar-v37';
+const CACHE = 'kalemat-alyoum-ar-v38';
 const PREFIX = 'kalemat-alyoum-ar-';
 const LEGACY = ['kalemat-v35'];
 function isOwnCache(k) { return (k.startsWith(PREFIX) || LEGACY.indexOf(k) !== -1) && k !== CACHE; }
@@ -38,6 +38,11 @@ self.addEventListener('activate', (e) => {
       Promise.all(keys.filter(isOwnCache).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
+});
+
+// شريط التحديث في الصفحة يطلب التفعيل: اللاعب هو اللي يقرر وقت التحديث
+self.addEventListener('message', (e) => {
+  if (e.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('notificationclick', (e) => {
