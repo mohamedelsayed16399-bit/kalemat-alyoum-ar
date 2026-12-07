@@ -9,6 +9,23 @@ const GAMES = [
   { id: 'ladder',  name: 'سلم الكلمات', ico: '🪜', mod: () => window.GameLadder }
 ];
 
+// الجولة ٥١ — شرح كل لعبة في مكان واحد: زرار «؟» في كل تاب + مقدمة أول مرة
+const GameHelp = {
+  texts: {
+    wordle: 'خمّن <b>كلمة من ٥ حروف</b> في ٦ محاولات. بعد كل تخمين: <b>أخضر</b> = الحرف في مكانه، <b>أصفر</b> = موجود في الكلمة في مكان تاني، <b>رمادي</b> = مش في الكلمة.',
+    define: 'بيطلعلك <b>تعريف</b> كلمة، وانت تكتب <b>الكلمة المقصودة</b>. ركّز في المعنى.',
+    anagram: 'عندك <b>٩ حروف</b> مبعثرة. كوّن منها <b>أكبر عدد من الكلمات</b> الصحيحة (٣ حروف أو أكثر).',
+    missing: 'كلمة ناقصها <b>حرف واحد</b>. اختار الحرف الصح من أربع اختيارات. <b>٥ جولات</b>، وتنجح لو جبت ٣ صح.',
+    ladder: 'من <b>كلمة البداية</b> لحد <b>كلمة الهدف</b>، وكل خطوة تغيّر <b>حرفا واحدا</b>. كل كلمة لازم تكون في القاموس.'
+  },
+  show(id) {
+    const g = GAMES.find(x => x.id === id) || GAMES[0];
+    openModal('<h2>' + g.ico + ' ' + g.name + '</h2>' +
+      '<div class="help-sec"><p>' + (this.texts[id] || '') + '</p></div>' +
+      '<div class="btn-row" style="margin-top:12px"><button class="btn" onclick="closeModal()">فهمت</button></div>');
+  }
+};
+
 const App = {
   active: 'wordle',
   dateKey: Daily.todayKey(),
@@ -49,6 +66,22 @@ const App = {
     if (installBtn) installBtn.onclick = () => Install.run();
     Install.init();
     Reminder.boot();
+    // الجولة ٥١ — زرار «؟» في كل لعبة، ويفضل موجود بعد أي إعادة رسم للشاشة
+    const gArea = document.getElementById('game-area');
+    this._ensureHelp = () => {
+      if (this.active === 'ladder') return;
+      const h2 = gArea.querySelector('.panel h2');
+      if (!h2 || h2.querySelector('.gh')) return;
+      const b = document.createElement('button');
+      b.className = 'gh';
+      b.type = 'button';
+      b.textContent = '؟';
+      b.title = 'شرح اللعبة';
+      b.setAttribute('aria-label', 'شرح اللعبة');
+      b.onclick = () => GameHelp.show(this.active);
+      h2.appendChild(b);
+    };
+    try { new MutationObserver(() => this._ensureHelp()).observe(gArea, { childList: true, subtree: true }); } catch (e) {}
     document.getElementById('modal-backdrop').onclick = (e) => {
       if (e.target.id === 'modal-backdrop') closeModal();
     };
@@ -79,8 +112,8 @@ const App = {
       this.offerChallenge(ch);
     } else if (!Store.data.seenHelp) {
       // أول زيارة: أظهر المساعدة
-      this.showHelp();
       Store.data.seenHelp = true;
+      this.showIntro();
       Store.save();
     }
   },
@@ -176,11 +209,28 @@ const App = {
       };
     }
     g.mod().render(area, this.dateKey, this.isArchive());
+    if (this._ensureHelp) this._ensureHelp();
   },
 
   nextGame(fromId) {
     const idx = GAMES.findIndex(g => g.id === fromId);
     this.open(GAMES[(idx + 1) % GAMES.length].id);
+  },
+
+  // الجولة ٥١ — أول مرة: مقدمة واحدة صغيرة بدل خمس شروح
+  showIntro() {
+    const rows = GAMES.map(g =>
+      '<div class="intro-row"><b>' + g.ico + ' ' + g.name + '</b><span>' +
+      (GameHelp.texts[g.id] || '').replace(/<\/?b>/g, '') + '</span></div>').join('');
+    openModal('<h2>🎮 خمس ألعاب كلمات</h2>' +
+      '<div class="result-sub">كل لعبة بتقيس مهارة مختلفة، وكل يوم ألغاز جديدة.</div>' +
+      '<div class="intro-list">' + rows + '</div>' +
+      '<div class="btn-row" style="margin-top:14px"><button class="btn" id="intro-start">▶️ ابدأ من هنا — الحرف الناقص</button></div>' +
+      '<div class="intro-more"><button class="btn ghost small" id="intro-all">شوف الشرح كامل</button></div>');
+    const st = document.getElementById('intro-start');
+    if (st) st.onclick = () => { closeModal(); this.open('missing'); };
+    const al = document.getElementById('intro-all');
+    if (al) al.onclick = () => this.showHelp();
   },
 
   showStats() {
