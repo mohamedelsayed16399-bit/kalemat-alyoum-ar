@@ -308,7 +308,10 @@ html, body {
 .ana-meter > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width .3s; }
 
 /* result / summary */
-.result-emoji { font-size: 2.2rem; text-align: center; margin: 6px 0; }
+.result-emoji { font-size: 2.2rem; text-align: center; margin: 6px 0; line-height: 1; }
+.result-emoji .ic { width: 2.2rem; height: 2.2rem; stroke-width: 1.6; color: var(--accent); }
+.streak-pill .ic { width: 1em; height: 1em; stroke-width: 2; vertical-align: -0.12em; }
+h2 .ic { width: 1em; height: 1em; stroke-width: 2; vertical-align: -0.1em; }
 .result-title { text-align: center; font-size: 1.25rem; font-weight: 900; margin: 4px 0; }
 .result-sub { text-align: center; color: var(--muted); font-size: .88rem; }
 .grid-share { direction: ltr; text-align: center; font-size: 1.15rem; line-height: 1.5; margin: 10px 0; white-space: pre; }
@@ -569,6 +572,10 @@ body.toasting .brand { opacity: 0; }
 .nudge.hidden { display: none; }
 .nudge b { color: var(--accent); }
 .nudge .btn.small { padding: 4px 10px; font-size: .74rem; white-space: nowrap; }
+/* الجولة ٦٣ — شريط النسخة الاحتياطية سطر واحد مضغوط (٣٤px) والزرار جواه */
+#bk-nudge { padding: 2px 8px; font-size: .74rem; line-height: 1.15; height: 34px; box-sizing: border-box; }
+#bk-nudge > span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bk-nudge .btn.small { flex: 0 0 auto; min-height: 30px; height: 30px; padding: 0 10px; font-size: .72rem; line-height: 1; }
 #app.has-nudge .tile { height: 40px; }
 #app.has-nudge .board { gap: 2px; margin: 2px 0 4px; }
 #app.has-nudge .panel { padding: 6px 10px; }
