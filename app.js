@@ -226,7 +226,7 @@ const App = {
     if (this.isArchive()) {
       const banner = document.createElement('div');
       banner.className = 'archive-banner';
-      banner.innerHTML = '<span>🗓️ تلعب يوم ' + AR.formatDate(Daily.parse(this.dateKey)) + ' من الأرشيف — لا يؤثر على سلسلتك</span>' +
+      banner.innerHTML = '<span><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg> تلعب يوم ' + AR.formatDate(Daily.parse(this.dateKey)) + ' من الأرشيف — لا يؤثر على سلسلتك</span>' +
         '<button id="back-today">عودة لليوم</button>';
       area.before(banner);
       banner.querySelector('#back-today').onclick = () => {
@@ -770,7 +770,7 @@ const BkNotice = {
       return;
     }
     const days = Math.floor((Date.now() - this.last()) / 86400000);
-    el.innerHTML = '<span>💾 ' + (this.last() ? 'مرّ ' + AR.toArDigits(days) + ' يوم' : 'لسه') +
+    el.innerHTML = '<span><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> ' + (this.last() ? 'مرّ ' + AR.toArDigits(days) + ' يوم' : 'لسه') +
       ' من غير نسخة احتياطية — تقدّمك على الجهاز ده وحده</span>' +
       '<button class="btn small" id="bk-go">انسخ نسختي</button>';
     el.querySelector('#bk-go').onclick = () => App.showStats();
