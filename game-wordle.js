@@ -31,8 +31,8 @@
         '<div class="kb" id="kb"></div>' +
         '<div class="btn-row" id="w-actions"></div>' +
         '<div class="practice-link">' +
-          '<button class="btn ghost small" id="w-hint">💡 تلميح — مرة واحدة</button> ' +
-          '<button class="btn ghost small" id="w-practice">🎯 وضع التدريب — بلا تأثير على سلسلتك</button>' +
+          '<button class="btn ghost small" id="w-hint" title="تلميح — مرة واحدة في اليوم">💡 تلميح</button>' +
+          '<button class="btn ghost small" id="w-practice" title="وضع التدريب — بلا تأثير على سلسلتك">🎯 تدريب</button>' +
         '</div>' +
       '</div>';
 
@@ -77,7 +77,7 @@
       const box = document.createElement('div');
       box.id = 'w-hint-offer';
       box.className = 'hint-offer';
-      box.innerHTML = '<span>تعثرت مرتين — تحب تلميحا يكشف حرفا في مكانه؟</span>' +
+      box.innerHTML = '<span>تعثرت مرتين — تحب تلميح؟</span>' +
         '<button class="btn ghost small" id="w-hint2">💡 اكشف حرفا</button>';
       act.appendChild(box);
       box.querySelector('#w-hint2').onclick = revealHint;
