@@ -1,5 +1,10 @@
 // core.js — التطبيع، الأرقام العشوائية اليومية، التخزين، السلاسل، المشاركة.
 'use strict';
+// أيقونة SVG جوه زرار وظيفي — مش معتمدة على خط الإيموجي بتاع الجهاز
+function ico(name) {
+  return '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>';
+}
+
 
 const AR = {
   norm(s) {
@@ -268,7 +273,7 @@ function toast(msg, ms = 1800) {
 
 function openModal(html) {
   document.getElementById('modal').innerHTML =
-    '<button class="close-x" onclick="closeModal()" aria-label="إغلاق">✕</button>' + html;
+    '<button class="close-x" onclick="closeModal()" aria-label="إغلاق">' + ico('close') + '</button>' + html;
   document.getElementById('modal-backdrop').classList.remove('hidden');
 }
 function closeModal() {
