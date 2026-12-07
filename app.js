@@ -8,6 +8,7 @@ const GAMES = [
   { id: 'missing', name: 'الحرف الناقص', ico: '🔍', mod: () => window.GameMissing },
   { id: 'ladder',  name: 'سلم الكلمات', ico: '🪜', mod: () => window.GameLadder }
 ];
+const GAME_ICON = { wordle: 'grid', define: 'book', anagram: 'puzzle', missing: 'search', ladder: 'ladder' };
 
 // الجولة ٥١ — شرح كل لعبة في مكان واحد: زرار «؟» في كل تاب + مقدمة أول مرة
 const GameHelp = {
@@ -58,7 +59,7 @@ const App = {
     document.getElementById('btn-stats').onclick = () => this.showStats();
     document.getElementById('btn-help').onclick = () => GameHelp.show(this.active);
     const muteBtn = document.getElementById('btn-mute');
-    const paintMute = () => { muteBtn.textContent = Store.data.muted ? '🔇' : '🔊'; };
+    const paintMute = () => { muteBtn.innerHTML = Store.data.muted ? ico('mute') : ico('sound'); };
     paintMute();
     muteBtn.onclick = () => { Store.data.muted = !Store.data.muted; Store.save(); paintMute(); if (!Store.data.muted) Sfx.play('good'); };
     document.getElementById('btn-archive').onclick = () => this.showArchive();
@@ -114,7 +115,7 @@ const App = {
         '<p>مجموعه: <b>' + AR.toArDigits(ch.t) + ' نقطة</b> — العب نفس تحدي ذلك اليوم وقارن نتيجتك به.</p>' +
       '</div>' +
       '<div class="btn-row" style="margin-top:14px">' +
-        '<button class="btn" id="ch-accept">⚔️ اقبل التحدي</button>' +
+        '<button class="btn" id="ch-accept">' + ico('swords') + ' اقبل التحدي</button>' +
         '<button class="btn ghost" id="ch-decline">العب تحدي اليوم</button>' +
       '</div>');
     document.getElementById('ch-accept').onclick = () => {
@@ -171,7 +172,7 @@ const App = {
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', g.id === this.active ? 'true' : 'false');
       const st = day[g.id];
-      b.innerHTML = '<span class="t-ico">' + g.ico + '</span>' + g.name +
+      b.innerHTML = '<span class="t-ico">' + ico(GAME_ICON[g.id] || 'grid') + '</span>' + g.name +
         (st ? (st.won ? '<span class="done-badge">✓</span>' : '<span class="score-badge">✗</span>') : '');
       b.onclick = () => this.open(g.id);
       tabs.appendChild(b);
@@ -223,7 +224,7 @@ const App = {
     openModal('<h2>🎮 خمس ألعاب كلمات</h2>' +
       '<div class="result-sub">كل لعبة بتقيس مهارة مختلفة، وكل يوم ألغاز جديدة.</div>' +
       '<div class="intro-list">' + rows + '</div>' +
-      '<div class="btn-row" style="margin-top:14px"><button class="btn" id="intro-start">▶️ ابدأ من هنا — الحرف الناقص</button></div>' +
+      '<div class="btn-row" style="margin-top:14px"><button class="btn" id="intro-start">' + ico('play') + ' ابدأ من هنا — الحرف الناقص</button></div>' +
       '<div class="intro-more"><button class="btn ghost small" id="intro-all">شوف الشرح كامل</button></div>');
     const st = document.getElementById('intro-start');
     if (st) st.onclick = () => { closeModal(); this.open('missing'); };
@@ -340,8 +341,8 @@ const App = {
             'style="width:100%;min-height:110px;font-size:.7rem;line-height:1.5;padding:10px;border-radius:12px;' +
             'border:1px solid var(--line);background:var(--bg2);color:var(--text);font-family:monospace;word-break:break-all"></textarea>' +
           '<div class="btn-row" style="margin-top:10px">' +
-            '<button class="btn" id="bk-copy2">📋 انسخ الكود</button>' +
-            '<button class="btn ghost" id="bk-share">📤 شاركه</button>' +
+            '<button class="btn" id="bk-copy2">' + ico('copy') + ' انسخ الكود</button>' +
+            '<button class="btn ghost" id="bk-share">' + ico('share') + ' شاركه</button>' +
             '<button class="btn ghost" id="bk-close">إغلاق</button>' +
           '</div></div>');
         document.getElementById('bk-out').value = code;
@@ -503,7 +504,7 @@ const App = {
         '<div class="help-sec"><p>لم تلعب اليوم بعد، فسيبعت لك رابط اللعبة بدل بطاقة النتيجة. العب لعبة واحدة وسيتحول هذا الزر إلى بطاقة نتيجتك.</p></div>' +
         '<div class="share-card">' + inv.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>') + '</div>' +
         '<div class="btn-row" style="margin-top:14px">' +
-          '<button class="btn" id="sa-share">📤 شارك الرابط</button>' +
+          '<button class="btn" id="sa-share">' + ico('share') + ' شارك الرابط</button>' +
           '<button class="btn ghost" id="sa-close">إغلاق</button>' +
         '</div>');
       document.getElementById('sa-share').onclick = () => shareOrCopy(inv);
@@ -540,7 +541,7 @@ const App = {
     openModal('<h2>📋 بطاقة نتيجة اليوم</h2>' +
       '<div class="share-card">' + esc.replace(/\n/g, '<br>') + '</div>' +
       '<div class="btn-row" style="margin-top:14px">' +
-        '<button class="btn" id="sa-share">📤 شارك البطاقة</button>' +
+        '<button class="btn" id="sa-share">' + ico('share') + ' شارك البطاقة</button>' +
         '<button class="btn ghost" id="sa-close">إغلاق</button>' +
       '</div>' +
       '<div class="challenge-box">' +
@@ -737,7 +738,7 @@ const Reminder = {
     const b = document.getElementById('btn-remind');
     if (!b) return;
     const on = this.get().on;
-    b.textContent = on ? '🔔' : '⏰';
+    b.innerHTML = on ? ico('bell') : ico('clock');
     b.title = on ? 'التذكير اليومي مفعّل — ' + this.get().time : 'تذكير يومي';
     b.classList.toggle('on', !!on);
   },
