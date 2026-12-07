@@ -145,6 +145,10 @@ const App = {
     if (Store.data && Store.data.lastGame !== id) { Store.data.lastGame = id; Store.save(); }
     this.renderTabs();
     const area = document.getElementById('game-area');
+    // الجولة ٣٦ — دخول ناعم للعبة بدل تبديل فوري جاف
+    area.classList.remove('ga-in');
+    void area.offsetWidth;
+    area.classList.add('ga-in');
     document.onkeydown = null;
     const g = GAMES.find(x => x.id === id);
     // لافتة الأرشيف
@@ -260,7 +264,10 @@ const App = {
       '<div class="stat-box"><div class="n">' + AR.toArDigits(totalPoints) + '</div><div class="l">مجموع النقاط</div></div>' +
       '<div class="stat-box"><div class="n">' + AR.toArDigits(playedDays) + '</div><div class="l">يوم لعبت فيه</div></div>' +
       '</div></div>';
-    openModal('<h2>📊 إحصائياتك</h2>' + summarySec + rows + prSec + bRows + backupSec +
+    const saveWarn = (Store.saveOk === false)
+      ? '<div class="help-sec" style="border-color:#ffb4a2"><h3>⚠️ التقدم مش محفوظ</h3><p>المتصفح رفض حفظ تقدمك على الجهاز ده (تصفح خاص أو مساحة ممتلئة). العب من نافذة عادية، وانسخ كود نسختك من تحت قبل ما تقفل الصفحة.</p></div>'
+      : '';
+    openModal('<h2>📊 إحصائياتك</h2>' + saveWarn + summarySec + rows + prSec + bRows + backupSec +
       '<div class="result-sub" style="text-align:center">تُحفظ النتائج على جهازك فقط</div>');
     const bkCopy = document.getElementById('bk-copy');
     if (bkCopy) {
@@ -271,6 +278,8 @@ const App = {
         openModal('<h2>💾 كود نسختك</h2>' +
           '<div class="help-sec"><p style="font-size:.85rem;color:var(--muted);margin:0 0 8px">الكود ده فيه كل تقدمك (' +
             AR.toArDigits(code.length) + ' حرف). احفظه في ملاحظاتك أو ابعته لنفسك، وبعدين الصقه في الجهاز الجديد.</p>' +
+          (code.indexOf('KLZ1.') === 0 ? '' :
+            '<p style="font-size:.8rem;color:var(--muted);margin:0 0 8px">متصفحك مش بيدعم ضغط الكود، فطلع طويل — انسخه كله زي ما هو.</p>') +
           '<textarea id="bk-out" readonly dir="ltr" ' +
             'style="width:100%;min-height:110px;font-size:.7rem;line-height:1.5;padding:10px;border-radius:12px;' +
             'border:1px solid var(--line);background:var(--bg2);color:var(--text);font-family:monospace;word-break:break-all"></textarea>' +
@@ -290,7 +299,7 @@ const App = {
       document.getElementById('bk-restore').onclick = () => {
         openModal('<h2>💾 استعادة نسخة</h2>' +
           '<div class="help-sec"><p>الصق الكود اللي نسخته من جهازك القديم. الاستعادة بتحل محل التقدم الموجود على هذا الجهاز.</p>' +
-          '<textarea id="bk-code" class="name-input" placeholder="KLM1...." ' +
+          '<textarea id="bk-code" class="name-input" placeholder="الصق الكود كامل هنا" ' +
             'style="width:100%;min-height:120px;font-size:.8rem;line-height:1.6;padding:10px;border-radius:12px;' +
             'border:1px solid var(--line);background:var(--bg2);color:var(--text);font-family:inherit"></textarea>' +
           '<div class="btn-row"><button class="btn" id="bk-do">استعيد التقدم</button>' +
@@ -300,7 +309,12 @@ const App = {
           const raw = (document.getElementById('bk-code').value || '').trim();
           const res = await bkDecode(raw);
           if (!res.ok) {
-            toast(res.why === 'cut' ? 'الكود ناقص أو اتغيّر حرف — انسخه تاني من الجهاز القديم كامل' : 'الكود غير صالح', 3400);
+            const msg = res.why === 'cut'
+              ? 'الكود ناقص أو اتغيّر حرف — انسخه تاني من الجهاز القديم كامل'
+              : res.why === 'old'
+                ? 'المتصفح ده مش بيدعم الكود المضغوط — افتح التطبيق على متصفح محدّث وجرّب تاني'
+                : 'الكود غير صالح';
+            toast(msg, res.why === 'old' ? 5200 : 3400);
             return;
           }
           Store.data = _saneDataK(res.data);
@@ -597,6 +611,8 @@ async function bkDecode(raw) {
   const b64 = parts[0] || '';
   const sum = parts[1] || '';
   const prefixed = zip || txt.indexOf('KLM1.') === 0;
+  // الجولة ٣٦ — كود مضغوط على متصفح لا يدعم فك الضغط: رسالة واضحة، مش «الكود ناقص»
+  if (zip && typeof DecompressionStream === 'undefined') return { ok: false, why: 'old' };
   if (!b64) return { ok: false, why: prefixed ? 'cut' : 'bad' };
   if (sum && sum !== bkSum(b64)) return { ok: false, why: 'cut' };
   let json = null;
