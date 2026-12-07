@@ -651,7 +651,7 @@ body.toasting .brand { opacity: 0; }
   .topbar { padding: 3px 3px 1px; }
   .brand h1 { font-size: .95rem; }
   .date-line { font-size: .58rem; }
-  #countdown { display: none; }
+  #countdown:not(.done) { display: none; }
   .icon-btn { width: 28px; height: 28px; font-size: .74rem; }
   .tabs { padding: 2px; }
   .tab { padding: 2px 1px 1px; font-size: .54rem; }
@@ -727,6 +727,9 @@ body.toasting .brand { opacity: 0; }
   color: var(--accent); font-size: .875rem; font-weight: 700; line-height: 1.5;
   white-space: nowrap;
 }
+
+/* الجولة ٥٨ — شريحة العدّ تخصّ اللاعب اللي خلّص، مش اللي بيلعب: بتظهر في حالة «خلصت» بس */
+.day-chip:not(.done) { display: none; }
 
 /* ٣٢٠ والهواتف الضيقة: الأزرار في صف لوحدها، والعنوان والتاريخ سطر واحد لكل واحد */
 @media (max-width: 380px) {
@@ -817,10 +820,18 @@ body.toasting .brand { opacity: 0; }
   .game-area > .panel { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
   .kb { position: sticky; bottom: 0; background: var(--card); padding: 4px 0 2px; z-index: 4; }
   /* كلمة اليوم: اللوحة هي اللي بتتزحلق، والقصّ بيقع على حدود الصفوف (snap) مش في نص صف */
-  .game-area > .panel.fit { overflow: hidden; display: flex; flex-direction: column; }
-  .panel.fit .board { flex: 1 1 auto; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+  .game-area > .panel.fit { overflow: hidden; display: flex; flex-direction: column; height: 100%; margin-block: 0; padding-block: 3px; row-gap: 6px; }
+  /* المسافات بقت من الـrow-gap، فبنلغي هوامش الأبناء عشان الحساب يفضل دقيق */
+  .game-area > .panel.fit > * { margin-block: 0; }
+  .panel.fit .board { --tile-fit: 34px; }
+  .panel.fit .tile { width: var(--tile-fit); height: var(--tile-fit); font-size: calc(var(--tile-fit) * .5); border-width: 1.5px; border-radius: 7px; }
+  .panel.fit .board { flex: 1 1 auto; min-height: 0; row-gap: 3px; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
   .panel.fit .board::-webkit-scrollbar { display: none; }
+  /* تلاشي رفيع في أعلى اللوحة لما يكون فيه صفوف فوق: إشارة إن فيه حاجة فوق */
+  .panel.fit .board.scrolled { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px); mask-image: linear-gradient(to bottom, transparent 0, #000 16px); }
   .panel.fit .row { scroll-snap-align: start; scroll-snap-stop: always; }
   .panel.fit .kb { position: static; flex: 0 0 auto; }
   .panel.fit.tight .practice-link { display: none; }
+  .panel.fit.squeeze #w-actions,
+  .panel.fit.squeeze .sub { display: none; }
 }
