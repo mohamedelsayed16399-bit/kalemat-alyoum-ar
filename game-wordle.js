@@ -36,6 +36,7 @@
         '</div>' +
       '</div>';
 
+    area.querySelector('.panel').classList.add('fit');
     area.querySelector('#w-practice').onclick = () => practice(area, dateKey);
 
     // تلميح اليوم: يكشف حرفًا واحدًا بموضعه، مرة واحدة في اليوم
@@ -96,24 +97,81 @@
       }
       board.appendChild(row);
     }
-    setTimeout(() => { try { keepRowVisible(); } catch (_) {} }, 40);
+    board.addEventListener('scroll', () => { try { paintFade(); } catch (_) {} });
+    [40, 250, 700].forEach(ms => setTimeout(() => { try { fitBoard(); } catch (_) {} }, ms));
+    window.addEventListener('resize', () => { try { fitBoard(); } catch (_) {} });
 
     let cur = '';
     const keyStates = {};
 
-    // الجولة ٥٧ — على الموبايل الكيبورد ملزوق تحت، فبنخلّي صف اللعب الحالي ظاهر فوقه على طول
-    function keepRowVisible() {
+    // الجولة ٥٧ — اللوحة بتتزحلق على حدود الصفوف، وصف اللعب الحالي ظاهر بالكامل على طول
+    function rowPitch() {
+      const r0 = board.children[0], r1 = board.children[1];
+      if (!r0) return 0;
+      const a = r0.getBoundingClientRect();
+      if (!r1) return a.height;
+      return Math.round(r1.getBoundingClientRect().top - a.top);
+    }
+    let lastPitch = 0;
+    function fitBoard() {
       const panel = area.querySelector('.panel');
       const kb = area.querySelector('.kb');
-      const row = board.children[st.guesses.length];
-      if (!panel || !row) return;
-      const pr = panel.getBoundingClientRect();
-      const rr = row.getBoundingClientRect();
-      const kbH = kb ? kb.getBoundingClientRect().height : 0;
-      const bottom = pr.bottom - kbH;
-      if (rr.bottom > bottom || rr.top < pr.top) {
-        panel.scrollTop += Math.round((rr.top - pr.top) - Math.max(0, (bottom - pr.top - rr.height) / 2));
+      if (!panel || !kb) return;
+      const cs = getComputedStyle(panel);
+      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const gapP = parseFloat(cs.rowGap) || 0;
+      const ROWGAP = parseFloat(getComputedStyle(board).rowGap) || 4;
+      const TMIN = 28, TMAX = 44;
+      const act = panel.querySelector('#w-actions'), pl = panel.querySelector('.practice-link');
+      // مساحة اللوحة الحقيقية: بنقيس الطبيعي وبعدين قد إيه اللوحة بتفيض، من غير أي حساب هوامش يدوي
+      function freeNow() {
+        // بنشيل أي عنصر فاضي من الحساب (لافتة التلميح مثلًا قبل ما تظهر) عشان مايخدش مسافة
+        [act, pl].forEach(el => { if (el) el.style.display = el.offsetHeight > 0 ? '' : 'none'; });
+        const items = [...panel.children].filter(el => el.getClientRects().length);
+        const used = items.reduce((a, el) => a + (el === board ? 0 : el.offsetHeight), 0);
+        const gaps = gapP * Math.max(0, items.length - 1);
+        return panel.clientHeight - pad - used - gaps;
       }
+      function pick(free) {
+        let n = 6, t = TMIN;
+        for (; n >= 1; n--) {
+          t = Math.min(TMAX, Math.floor((free - (n - 1) * ROWGAP) / n));
+          if (t >= TMIN) break;
+        }
+        if (n < 1) { n = 1; t = Math.max(16, Math.min(TMAX, Math.floor(free))); }
+        return { n, t, h: n * t + (n - 1) * ROWGAP };
+      }
+      function apply(r) {
+        board.style.setProperty('--tile-fit', r.t + 'px');
+        board.style.maxHeight = r.h + 'px';
+        lastPitch = r.t + ROWGAP;
+      }
+      let free = freeNow();
+      // شاشة قصيرة جدًا: نستغنى عن لافتة التلميح والسطر التوضيحي قبل ما نضيّع صف اللعب
+      panel.classList.toggle('squeeze', free < 60);
+      if (panel.classList.contains('squeeze')) free = freeNow();
+      let r = pick(free);
+      apply(r);
+      // لو الفليكس ضغط اللوحة عن الحساب، بنعيد الضبط على المساحة الحقيقية
+      const got = board.getBoundingClientRect().height;
+      if (got + 1 < r.h) { r = pick(got); apply(r); }
+      panel.classList.toggle('tight', r.n < 6);
+      keepRowVisible();
+    }
+    function keepRowVisible() {
+      const pitch = lastPitch || rowPitch();
+      if (pitch < 10) return;
+      const idx = Math.min(st.guesses.length, board.children.length - 1);
+      const max = Math.max(0, board.scrollHeight - board.clientHeight);
+      // صف اللعب الحالي يفضل آخر صف ظاهر، والمحاولات اللي فاتت فوقه — ومحاذاة على حدود الصفوف بالظبط
+      const visible = Math.max(1, Math.round((board.clientHeight + 3) / pitch));
+      const top = Math.max(0, (idx + 1 - visible) * pitch);
+      board.scrollTop = Math.min(Math.round(top), max);
+      paintFade();
+    }
+    // تلاشي رفيع فوق اللوحة لما يبقى فيه صفوف مخفية فوق
+    function paintFade() {
+      board.classList.toggle('scrolled', board.scrollTop > 2);
     }
 
     function paintRow(r, guess, fb, animate) {
@@ -219,7 +277,7 @@
       cur = '';
       const fb = wordleFeedback(guess, solution);
       paintRow(r, guess, fb, true);
-      setTimeout(() => { try { keepRowVisible(); } catch (_) {} }, 420);
+      setTimeout(() => { try { fitBoard(); } catch (_) {} }, 420);
       updateKbStates(guess, fb);
       setTimeout(paintKb, 5 * 95);
       if (guess === solution) {
