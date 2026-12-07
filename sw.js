@@ -1,4 +1,7 @@
-const CACHE = 'kalemat-v35';
+const CACHE = 'kalemat-alyoum-ar-v36';
+const PREFIX = 'kalemat-alyoum-ar-';
+const LEGACY = ['kalemat-v35'];
+function isOwnCache(k) { return (k.startsWith(PREFIX) || LEGACY.indexOf(k) !== -1) && k !== CACHE; }
 const ASSETS = [
   './',
   './index.html',
@@ -25,13 +28,13 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter(isOwnCache).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
