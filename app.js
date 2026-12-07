@@ -140,7 +140,15 @@ const App = {
       if (this.isArchive()) { cd.style.display = 'none'; clearInterval(this._cdT); }
       else {
         cd.style.display = '';
-        const tick = () => { cd.textContent = '⏳ تحدٍ جديد بعد ' + nextDayCountdown(); };
+        const tick = () => {
+          const left = nextDayCountdown();
+          const g = GAMES.find(x => x.id === this.active);
+          const done = (Store.day(this.dateKey) || {})[this.active];
+          // الجولة ٥٦ — لو اللعبة خلصت، الشريحة بتقول للاعب ييجي بكرة بدل ما تسيبه
+          cd.textContent = done && g
+            ? '✅ خلصت «' + g.name + '» النهاردة — بكرة ألغاز جديدة بعد ' + left
+            : '⏳ تحدٍ جديد بعد ' + left;
+        };
         tick();
         clearInterval(this._cdT);
         this._cdT = setInterval(() => {
