@@ -3,19 +3,28 @@
   const ID = 'define';
   const ROUNDS = 5;
 
+  function poolFor(dateKey) {
+    // الجولة ٣٧ — التعريفات الجديدة تدخل من الغد فقط، فلا يتغيّر لغز أي يوم سبق لعبه
+    if (typeof DEFS_DAILY === 'undefined' || !DEFS_DAILY.length || dateKey <= Daily.todayKey()) return DEFS;
+    const seen = new Set(DEFS.map(q => AR.norm(q.w)));
+    const add = DEFS_DAILY.filter(q => q && q.w && q.d && !seen.has(AR.norm(q.w)));
+    return add.length ? DEFS.concat(add) : DEFS;
+  }
+
   function questionsFor(dateKey) {
     const rnd = Daily.rng(dateKey, 2);
-    const idx = DEFS.map((_, i) => i);
+    const pool = poolFor(dateKey);
+    const idx = pool.map((_, i) => i);
     // خلط فيشر-ياتس
     for (let i = idx.length - 1; i > 0; i--) {
       const j = Math.floor(rnd() * (i + 1));
       [idx[i], idx[j]] = [idx[j], idx[i]];
     }
-    const chosen = idx.slice(0, ROUNDS).map(i => DEFS[i]);
+    const chosen = idx.slice(0, ROUNDS).map(i => pool[i]);
     return chosen.map(q => {
       const opts = new Set([q.w]);
       while (opts.size < 4) {
-        const d = DEFS[Math.floor(rnd() * DEFS.length)].w;
+        const d = pool[Math.floor(rnd() * pool.length)].w;
         if (AR.len(d) === AR.len(q.w) || rnd() < 0.4) opts.add(d);
       }
       const arr = [...opts];
