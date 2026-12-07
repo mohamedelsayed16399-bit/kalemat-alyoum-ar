@@ -72,6 +72,7 @@ const App = {
     if (installBtn) installBtn.onclick = () => Install.run();
     Install.init();
     Reminder.boot();
+    BkNotice.boot();
     document.getElementById('modal-backdrop').onclick = (e) => {
       if (e.target.id === 'modal-backdrop') closeModal();
     };
@@ -94,18 +95,45 @@ const App = {
       }).catch(() => {});
     }
 
-    // تحدي صديق عبر رابط ?ch=
-    const chParam = new URLSearchParams(location.search).get('ch');
-    const ch = chParam && Challenge.parse(chParam);
+    // تحدي صديق عبر رابط ?ch= — أو مشاركة واردة من شيت المشاركة (Web Share Target)
+    const sp = new URLSearchParams(location.search);
+    const chParam = sp.get('ch');
+    const sharedRaw = [sp.get('text'), sp.get('url'), sp.get('title')].filter(Boolean).join(' ');
+    const isShared = !!(sp.get('text') || sp.get('url') || sp.get('title'));
+    let sharedCh = null;
+    if (isShared) {
+      const m = sharedRaw.match(/[?&]ch=([A-Za-z0-9._~-]+)/);
+      if (m) { try { sharedCh = Challenge.parse(decodeURIComponent(m[1])); } catch (e) {} }
+    }
+    const ch = (chParam && Challenge.parse(chParam)) || sharedCh;
     if (ch && ch.d <= Daily.todayKey()) {
       history.replaceState(null, '', location.pathname);
       this.offerChallenge(ch);
+    } else if (isShared) {
+      history.replaceState(null, '', location.pathname);
+      this.offerShare(sharedRaw);
     } else if (!Store.data.seenHelp) {
       // أول زيارة: أظهر المساعدة
       Store.data.seenHelp = true;
       this.showIntro();
       Store.save();
     }
+  },
+
+  offerShare(text) {
+    const t = String(text || '').trim().slice(0, 300).replace(/</g, '&lt;');
+    openModal('<h2>📥 وصلتك مشاركة</h2>' +
+      '<div class="help-sec" style="text-align:center">' +
+        '<p style="font-size:.95rem;color:var(--muted);word-break:break-word">' + t + '</p>' +
+        '<p>تقدر تلعب تحدي اليوم وتشارك نتيجتك مع اللي بعتلك.</p>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-top:12px">' +
+        '<button class="btn" id="sh-play">العب كلمات اليوم</button>' +
+        '<button class="btn ghost" id="sh-close">إغلاق</button>' +
+      '</div>');
+    const a = document.getElementById('sh-play'), b = document.getElementById('sh-close');
+    if (a) a.onclick = () => closeModal();
+    if (b) b.onclick = () => closeModal();
   },
 
   offerChallenge(ch) {
@@ -346,8 +374,9 @@ const App = {
             '<button class="btn ghost" id="bk-close">إغلاق</button>' +
           '</div></div>');
         document.getElementById('bk-out').value = code;
-        document.getElementById('bk-copy2').onclick = () => copyText(code, 'نُسخ كود النسخة ✓ احفظه في مكان آمن');
+        document.getElementById('bk-copy2').onclick = () => { copyText(code, 'نُسخ كود النسخة ✓ احفظه في مكان آمن'); BkNotice.mark(); };
         document.getElementById('bk-share').onclick = () => {
+          BkNotice.mark();
           if (navigator.share) navigator.share({ title: 'كلمات اليوم — نسخة تقدمي', text: code }).catch(() => copyText(code, 'نُسخ كود النسخة ✓'));
           else copyText(code, 'نُسخ كود النسخة ✓');
         };
@@ -717,6 +746,46 @@ const StreakNudge = {
     el.querySelector('#nudge-go').onclick = () => App.open(b.id);
     el.classList.remove('hidden');
     if (app) app.classList.add('has-nudge');
+  }
+};
+
+// الجولة ٦٢ — نسخة احتياطية أسبوعية تلقائية + تنبيه لو النسخة عدّت ٧ أيام
+const BkNotice = {
+  KEY: 'kalemat-autobk-v1',
+  WEEK: 7 * 24 * 60 * 60 * 1000,
+  last() { return Number(Store.data.lastBk || 0); },
+  mark() { Store.data.lastBk = Date.now(); Store.save(); try { this.render(); } catch (e) {} },
+  hasData() {
+    const days = Store.data.days || {};
+    return Object.keys(days).some(k => { const d = days[k]; return d && GAMES.some(g => d[g.id]); });
+  },
+  due() { return this.hasData() && (Date.now() - this.last() > this.WEEK); },
+  render() {
+    const el = document.getElementById('bk-nudge');
+    if (!el) return;
+    const app = document.getElementById('app');
+    if (!this.due()) { el.classList.add('hidden'); return; }
+    const days = Math.floor((Date.now() - this.last()) / 86400000);
+    el.innerHTML = '<span>💾 ' + (this.last() ? 'مرّ ' + AR.toArDigits(days) + ' يوم' : 'لسه') +
+      ' من غير نسخة احتياطية — تقدّمك على الجهاز ده وحده</span>' +
+      '<button class="btn small" id="bk-go">انسخ نسختي</button>';
+    el.querySelector('#bk-go').onclick = () => App.showStats();
+    el.classList.remove('hidden');
+    if (app) app.classList.add('has-nudge');
+  },
+  boot() {
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      const prev = raw ? JSON.parse(raw) : null;
+      if (!prev || Date.now() - (prev.at || 0) > this.WEEK) {
+        setTimeout(() => {
+          bkEncode(Store.data).then(code => {
+            try { localStorage.setItem(this.KEY, JSON.stringify({ at: Date.now(), code: code })); } catch (e) {}
+          }).catch(() => {});
+        }, 4000);
+      }
+    } catch (e) {}
+    setTimeout(() => { try { this.render(); } catch (e) {} }, 1200);
   }
 };
 
