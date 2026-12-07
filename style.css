@@ -739,3 +739,11 @@ html, body {
   .foot { padding: 3px 2px 4px; }
   .foot-btn { padding: 6px; }
 }
+/* الجولة ٤٥ — آخر جيبين تحت ٤٤، وعمودين لزرار الإدخال */
+@media (max-width: 380px) {
+  .hive { gap: 6px; max-width: 100%; }
+  .hive-letter { width: 44px; height: 44px; font-size: 1.3rem; }
+  .m-letter { width: 44px; height: 44px; font-size: 1.55rem; }
+  .m-letter.blank { width: 44px; height: 44px; }
+  #l-go { grid-column: span 2; }
+}
