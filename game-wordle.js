@@ -7,8 +7,21 @@
     ['ئ','ء','ؤ','ر','لا','ى','ة','و','ز','ظ','ذ','د']
   ];
 
+  // من تاريخ إصلاح المنطق: الإجابة من كلمات شائعة ملموسة فقط (Dict.fiveCommon)،
+  // وقبل ذلك تبقى القائمة القديمة حتى لا تتغير ألغاز أيام لُعبت فعلا.
+  function poolFor(dateKey) {
+    return Daily.isLogicFix(dateKey) ? Dict.fiveCommon() : Dict.five();
+  }
   function solutionFor(dateKey) {
-    return Daily.pick(Dict.five(), dateKey, 1);
+    return Daily.pick(poolFor(dateKey), dateKey, 1);
+  }
+  // كم كلمة من قائمة الإجابات لسه ممكنة بعد التخمينات؟ الرقم ده بيوري
+  // اللاعب إن التخمين بيضيّق الاحتمالات بالمنطق، مش بيخمّن من مليون كلمة.
+  function remainingCount(pool, guesses, solution) {
+    return pool.filter(w => guesses.every(g => {
+      const a = wordleFeedback(g, w), b = wordleFeedback(g, solution);
+      return a.every((v, i) => v === b[i]);
+    })).length;
   }
 
   function stateFor(dateKey) {
@@ -23,44 +36,81 @@
     const done = Store.day(dateKey)[ID];
     if (done && st.status === 'playing') st.status = done.won ? 'won' : 'lost';
 
+    const pool = poolFor(dateKey);
+    // ترحيل التلميح القديم (حرف واحد) لصيغة التلميحات المتدرجة
+    if (!Array.isArray(st.hints)) st.hints = (st.hint != null ? [st.hint] : []);
     area.innerHTML =
       '<div class="panel">' +
         '<h2>كلمة اليوم <span class="streak-pill">' + ico('flame') + ' ' + AR.toArDigits(Store.stats(ID).streak) + '</span></h2>' +
-        '<div class="sub">خمّن الكلمة من ٥ حروف — عندك ٦ محاولات</div>' +
+        '<div class="sub">خمّن الكلمة من ٥ حروف — عندك ٦ محاولات. الكلمة من قائمة كلمات شائعة فيها ' + AR.toArDigits(pool.length) + ' كلمة</div>' +
+        '<div class="sub logic-legend"><span class="lg correct"></span> صح في مكانه ' +
+          '<span class="lg present"></span> موجود في مكان تاني ' +
+          '<span class="lg absent"></span> مش موجود</div>' +
+        '<div class="sub" id="w-remaining"></div>' +
         '<div class="board" id="board"></div>' +
         '<div class="kb" id="kb"></div>' +
         '<div class="btn-row" id="w-actions"></div>' +
         '<div class="practice-link">' +
-          '<button class="btn ghost small" id="w-hint" title="تلميح — مرة واحدة في اليوم">' + ico('bulb') + ' تلميح</button>' +
+          '<button class="btn ghost small" id="w-hint" title="تلميحات متدرجة: تكشف حرفا في مكانه، وتقلل نقاطك">' + ico('bulb') + ' تلميح</button>' +
           '<button class="btn ghost small" id="w-practice" title="وضع التدريب — بلا تأثير على سلسلتك">' + ico('target') + ' تدريب</button>' +
         '</div>' +
       '</div>';
 
+    function paintRemaining() {
+      const el = area.querySelector('#w-remaining');
+      if (!el) return;
+      if (st.status !== 'playing') { el.textContent = ''; return; }
+      const n = remainingCount(pool, st.guesses, solution);
+      el.textContent = st.guesses.length === 0
+        ? 'ابدأ بأي كلمة شائعة — كل تخمين هيضيّق الاحتمالات'
+        : 'بالمنطق ده، لسه ' + AR.toArDigits(n) + ' كلمة ممكنة من القائمة';
+    }
+
     area.querySelector('.panel').classList.add('fit');
     area.querySelector('#w-practice').onclick = () => practice(area, dateKey);
 
-    // تلميح اليوم: يكشف حرفًا واحدًا بموضعه، مرة واحدة في اليوم
+    // تلميحات متدرجة: ٣ تلميحات، كل واحد يكشف حرفا في مكانه،
+    // وتتفتح بعد المحاولات ١ و٣ و٤ — وكل تلميح ينقص نقطة من النتيجة.
+    const HINT_UNLOCK = [1, 3, 4];
     const hintBtn = area.querySelector('#w-hint');
-    if (st.hint != null || st.status !== 'playing') hintBtn.disabled = true;
-
+    function paintHintBtn() {
+      const used = st.hints.length;
+      if (st.status !== 'playing' || used >= HINT_UNLOCK.length) {
+        hintBtn.disabled = true;
+        hintBtn.innerHTML = ico('bulb') + ' تلميح' + (used ? ' (' + AR.toArDigits(used) + '/٣)' : '');
+        return;
+      }
+      const need = HINT_UNLOCK[used];
+      hintBtn.disabled = st.guesses.length < need;
+      hintBtn.innerHTML = ico('bulb') + ' تلميح ' + AR.toArDigits(used + 1) + '/٣' +
+        (st.guesses.length < need ? ' · بعد ' + AR.toArDigits(need) : '');
+    }
     function revealHint() {
-      if (st.status !== 'playing' || st.hint != null) return;
+      const used = st.hints.length;
+      if (st.status !== 'playing' || used >= HINT_UNLOCK.length) return;
+      if (st.guesses.length < HINT_UNLOCK[used]) {
+        toast('التلميح ده يتفتح بعد المحاولة ' + AR.toArDigits(HINT_UNLOCK[used]));
+        return;
+      }
       const sol = AR.letters(solution);
       const known = [false, false, false, false, false];
       st.guesses.forEach(g => wordleFeedback(g, solution).forEach((f, i) => { if (f === 'correct') known[i] = true; }));
+      st.hints.forEach(i => { known[i] = true; });
       const cand = [0, 1, 2, 3, 4].filter(i => !known[i]);
       if (!cand.length) return;
       const i = cand[Math.floor(Math.random() * cand.length)];
-      st.hint = i;
+      st.hints.push(i);
+      st.hint = i; // توافق مع الحفظ القديم
       Store.save();
-      hintBtn.disabled = true;
       const ch = sol[i];
       if (keyStates[ch] !== 'correct') { keyStates[ch] = 'correct'; paintKb(); }
       toast('💡 الحرف رقم ' + AR.toArDigits(i + 1) + ' هو «' + ch + '»');
       Sfx.play('good');
+      paintHintBtn();
       clearHintOffer();
     }
     hintBtn.onclick = revealHint;
+    paintHintBtn();
 
     // تلميح تلقائي بعد محاولتين فاشلتين: يقترح المساعدة في مكانها بدل أن يغلق اللاعب اللعبة
     function clearHintOffer() {
@@ -70,7 +120,8 @@
       if (pl) pl.style.display = '';
     }
     function maybeOfferHint() {
-      if (st.status !== 'playing' || st.hint != null || st.guesses.length < 2) return;
+      if (st.status !== 'playing' || st.hints.length >= 3 || st.guesses.length < 2) return;
+      if (st.guesses.length < [1, 3, 4][st.hints.length]) return;
       if (area.querySelector('#w-hint-offer')) return;
       const act = area.querySelector('#w-actions');
       if (!act) return;
@@ -271,7 +322,7 @@
       if (st.status !== 'playing') return;
       if (AR.len(cur) < 5) { toast('أكمل الخمسة حروف'); shakeRow(); return; }
       const guess = AR.norm(cur);
-      if (!Dict.has(guess)) { toast('الكلمة غير موجودة في القاموس'); shakeRow(); Sfx.play('bad'); return; }
+      if (!Dict.has(guess)) { toast('الكلمة دي مش في قاموس اللعبة — جرّب غيرها، المحاولة ما اتحسبتش', 2600); shakeRow(); Sfx.play('bad'); return; }
       const r = st.guesses.length;
       st.guesses.push(guess);
       cur = '';
@@ -292,7 +343,7 @@
               { duration: 340, easing: 'ease-out' });
           }
         }, 5 * 95 + 40);
-        recordResult(ID, dateKey, true, 7 - st.guesses.length, { tries: st.guesses.length });
+        recordResult(ID, dateKey, true, Math.max(1, 7 - st.guesses.length - st.hints.length), { tries: st.guesses.length, hints: st.hints.length });
         setTimeout(() => endScreen(true), 6 * 95 + 300);
       } else if (st.guesses.length >= 6) {
         st.status = 'lost';
@@ -301,6 +352,8 @@
         setTimeout(() => endScreen(false), 6 * 95 + 300);
       }
       Store.save();
+      paintRemaining();
+      paintHintBtn();
       if (st.status === 'playing') setTimeout(maybeOfferHint, 6 * 95 + 350);
     }
 
@@ -312,7 +365,7 @@
         '<div style="text-align:center;width:100%">' +
           '<div class="result-emoji">' + ico(won ? 'trophy' : 'bulb') + '</div>' +
           '<div class="result-title">' + (won ? praise[tries] : 'الكلمة كانت: ' + solution) + '</div>' +
-          '<div class="result-sub">' + (won ? 'حللتها في ' + AR.toArDigits(tries) + ' من ٦ محاولات' + (st.hint != null ? ' — بمساعدة تلميح 💡' : '') : 'حظ أوفر غدا!') + '</div>' +
+          '<div class="result-sub">' + (won ? 'حللتها في ' + AR.toArDigits(tries) + ' من ٦ محاولات' + (st.hints.length ? ' — بمساعدة ' + AR.toArDigits(st.hints.length) + ' تلميح 💡' : '') : 'حظ أوفر غدا!') + '</div>' +
           '<div class="btn-row">' +
             '<button class="btn" id="w-share">' + ico('share') + ' شارك النتيجة</button>' +
             '<button class="btn ghost" id="w-next">اللعبة التالية ←</button>' +
@@ -329,6 +382,8 @@
     } else if (st.guesses.length > 0) {
       // استئناف: لو فيه إدخال ناقص فهو ضائع، لا بأس
     }
+    paintRemaining();
+    paintHintBtn();
 
     document.onkeydown = (e) => {
       if (!area.isConnected) return;
@@ -370,17 +425,17 @@
     let guesses = [];
     let status = 'playing';
     let cur = '';
-    let hintUsed = false;
+    let hintsUsed = [];
     const keyStates = {};
 
     function newWord() {
-      const pool = Dict.five();
+      const pool = Dict.fiveCommon();
       do { solution = pool[Math.floor(Math.random() * pool.length)]; }
       while (pool.length > 1 && solution === todaysSolution);
       guesses = [];
       status = 'playing';
       cur = '';
-      hintUsed = false;
+      hintsUsed = [];
       Object.keys(keyStates).forEach(k => delete keyStates[k]);
       draw();
     }
@@ -390,12 +445,16 @@
       area.innerHTML =
         '<div class="panel">' +
           '<h2>وضع التدريب ' + ico('target') + '</h2>' +
-          '<div class="sub">كلمات عشوائية بلا حدود — لا تؤثر على سلسلتك. رصيدك: ' + AR.toArDigits(pr.w) + ' فوز من ' + AR.toArDigits(pr.p) + '</div>' +
+          '<div class="sub">كلمات شائعة عشوائية بلا حدود — لا تؤثر على سلسلتك. رصيدك: ' + AR.toArDigits(pr.w) + ' فوز من ' + AR.toArDigits(pr.p) + '</div>' +
+          '<div class="sub logic-legend"><span class="lg correct"></span> صح في مكانه ' +
+            '<span class="lg present"></span> موجود في مكان تاني ' +
+            '<span class="lg absent"></span> مش موجود</div>' +
+          '<div class="sub" id="p-remaining"></div>' +
           '<div class="board" id="p-board"></div>' +
           '<div class="kb" id="p-kb"></div>' +
           '<div class="btn-row" id="p-actions"></div>' +
           '<div class="practice-link">' +
-            '<button class="btn ghost small" id="p-hint">' + ico('bulb') + ' تلميح — مرة واحدة</button> ' +
+             '<button class="btn ghost small" id="p-hint">' + ico('bulb') + ' تلميح</button> ' +
             '<button class="btn ghost small" id="p-back">العودة لكلمة اليوم ←</button>' +
           '</div>' +
         '</div>';
@@ -506,7 +565,7 @@
         if (status !== 'playing') return;
         if (AR.len(cur) < 5) { toast('أكمل الخمسة حروف'); shakeRow(); return; }
         const guess = AR.norm(cur);
-        if (!Dict.has(guess)) { toast('الكلمة غير موجودة في القاموس'); shakeRow(); Sfx.play('bad'); return; }
+        if (!Dict.has(guess)) { toast('الكلمة دي مش في قاموس اللعبة — جرّب غيرها، المحاولة ما اتحسبتش', 2600); shakeRow(); Sfx.play('bad'); return; }
         const r = guesses.length;
         guesses.push(guess);
         cur = '';
@@ -529,6 +588,26 @@
           Sfx.play('lose');
           setTimeout(() => endScreen(false), 6 * 95 + 300);
         }
+        paintRemainingP();
+        paintHintBtnP();
+      }
+      function paintRemainingP() {
+        const el = area.querySelector('#p-remaining');
+        if (!el) return;
+        if (status !== 'playing') { el.textContent = ''; return; }
+        const n = remainingCount(Dict.fiveCommon(), guesses, solution);
+        el.textContent = guesses.length === 0
+          ? 'ابدأ بأي كلمة شائعة — كل تخمين هيضيّق الاحتمالات'
+          : 'بالمنطق ده، لسه ' + AR.toArDigits(n) + ' كلمة ممكنة من القائمة';
+      }
+      function paintHintBtnP() {
+        const btn = area.querySelector('#p-hint');
+        if (!btn) return;
+        const used = hintsUsed.length;
+        if (status !== 'playing' || used >= 3) { btn.disabled = true; btn.innerHTML = ico('bulb') + ' تلميح' + (used ? ' (' + AR.toArDigits(used) + '/٣)' : ''); return; }
+        const need = [1, 3, 4][used];
+        btn.disabled = guesses.length < need;
+        btn.innerHTML = ico('bulb') + ' تلميح ' + AR.toArDigits(used + 1) + '/٣' + (guesses.length < need ? ' · بعد ' + AR.toArDigits(need) : '');
       }
       function endScreen(won) {
         const act = area.querySelector('#p-actions');
@@ -547,24 +626,28 @@
 
       if (status !== 'playing') endScreen(status === 'won');
 
-      // تلميح التدريب: حرف واحد بموضعه، مرة واحدة في الجولة
+      // تلميحات التدريب المتدرجة: نفس قواعد اليوم (٣، بعد المحاولات ١ و٣ و٤)
       const hintBtn = area.querySelector('#p-hint');
-      if (hintUsed || status !== 'playing') hintBtn.disabled = true;
       hintBtn.onclick = () => {
-        if (status !== 'playing' || hintUsed) return;
+        const used = hintsUsed.length;
+        if (status !== 'playing' || used >= 3) return;
+        if (guesses.length < [1, 3, 4][used]) { toast('التلميح ده يتفتح بعد المحاولة ' + AR.toArDigits([1, 3, 4][used])); return; }
         const sol = AR.letters(solution);
         const known = [false, false, false, false, false];
         guesses.forEach(g => wordleFeedback(g, solution).forEach((f, i) => { if (f === 'correct') known[i] = true; }));
+        hintsUsed.forEach(i => { known[i] = true; });
         const cand = [0, 1, 2, 3, 4].filter(i => !known[i]);
         if (!cand.length) return;
-        hintUsed = true;
         const i = cand[Math.floor(Math.random() * cand.length)];
-        hintBtn.disabled = true;
+        hintsUsed.push(i);
         const ch = sol[i];
         if (keyStates[ch] !== 'correct') { keyStates[ch] = 'correct'; paintKb(); }
         toast('💡 الحرف رقم ' + AR.toArDigits(i + 1) + ' هو «' + ch + '»');
         Sfx.play('good');
+        paintHintBtnP();
       };
+      paintRemainingP();
+      paintHintBtnP();
 
       area.querySelector('#p-back').onclick = backToDaily;
 

@@ -854,3 +854,10 @@ body.toasting .brand { opacity: 0; }
 .icon-btn .ic { width: 22px; height: 22px; vertical-align: middle; }
 .foot-btn .ic { width: 1.05em; height: 1.05em; }
 .btn .ic, .key .ic { margin-inline-end: 2px; }
+
+/* إصلاح المنطق: شرح ألوان التغذية الراجعة فوق لوحة كلمة اليوم */
+.logic-legend { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.logic-legend .lg { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
+.logic-legend .lg.correct { background: var(--green); }
+.logic-legend .lg.present { background: var(--yellow); }
+.logic-legend .lg.absent { background: #3a4763; }

@@ -46,6 +46,16 @@
     const maxMoves = pz.mm || (isPractice ? relativeMoves : (dateKey > '2026-12-07' ? relativeMoves : pz.n + 6));
     let cur = [...pz.s];
     let sel = 0;
+    // تلميحات متدرجة: الأول يقول أنهي حرف يتغير، والتاني يقول الكلمة الجاية
+    // في أقصر طريق. العدد محفوظ لليوم، وفي التدريب محلي للجولة.
+    let practiceHints = 0;
+    function hintsUsed() { return isPractice ? practiceHints : (Store.day(dateKey)[ID + 'h'] || 0); }
+    function bumpHints() {
+      if (isPractice) { practiceHints++; return; }
+      const day = Store.day(dateKey);
+      day[ID + 'h'] = (day[ID + 'h'] || 0) + 1;
+      Store.save();
+    }
 
     function lastWord() { return st.words.length ? st.words[st.words.length - 1] : pz.s; }
 
@@ -72,15 +82,41 @@
             '<div class="ladder-end goal"><div class="le-label">الهدف</div><div class="le-word">' + pz.e + '</div></div>' +
           '</div>' +
           '<div class="ladder-info">غيّر <b>حرفا واحدا</b> في كل خطوة — أقل عدد: ' + AR.toArDigits(pz.n) + ' خطوات — المتبقي: ' + AR.toArDigits(Math.max(0, maxMoves - st.words.length)) + '</div>' +
+          (st.status === 'playing'
+            ? '<div class="sub">من «' + lastWord() + '» تقدر توصل لـ ' + AR.toArDigits(Dict.neighbors(AR.norm(lastWord())).length) + ' كلمة بخطوة واحدة — والكلمة المرفوضة ما بتحسبش خطوة</div>'
+            : '') +
           '<div id="l-hist">' + hist + inputRow + '</div>' +
           kb +
           '<div class="practice-link">' +
+            (st.status === 'playing'
+              ? '<button class="btn ghost small" id="l-hint">' + ico('bulb') + ' تلميح ' + AR.toArDigits(Math.min(hintsUsed() + 1, 2)) + '/٢</button> '
+              : '') +
             (isPractice ? '' : '<button class="btn ghost small" id="l-practice">' + ico('target') + ' وضع التدريب</button>') +
           '</div>' +
         '</div>';
       if (!isPractice) {
         const pb = area.querySelector('#l-practice');
         if (pb) pb.onclick = () => practice(area, dateKey);
+      }
+      const hb = area.querySelector('#l-hint');
+      if (hb) {
+        if (hintsUsed() >= 2) hb.disabled = true;
+        hb.onclick = () => {
+          if (st.status !== 'playing' || hintsUsed() >= 2) return;
+          const from = AR.norm(lastWord());
+          const path = Dict.ladderPath(from, AR.norm(pz.e));
+          if (!path || !path.length) { toast('مش لاقي طريق من هنا — جرّب ترجع خطوة بكلمة تانية', 3000); return; }
+          const nextWord = path[0];
+          const pos = AR.letters(from).findIndex((c, i) => c !== AR.letters(nextWord)[i]);
+          bumpHints();
+          if (hintsUsed() === 1) {
+            toast('💡 الخطوة الجاية: غيّر الحرف رقم ' + AR.toArDigits(pos + 1) + ' من «' + from + '»', 3600);
+          } else {
+            toast('💡 الخطوة الجاية في أقصر طريق: «' + nextWord + '» وبعدها ' + AR.toArDigits(path.length - 1) + ' خطوة للهدف', 4200);
+          }
+          Sfx.play('good');
+          paint();
+        };
       }
       if (st.status === 'playing') {
         cur = [...lastWord()];
@@ -111,7 +147,7 @@
       const last = lastWord();
       if (w === last) { toast('غيّر حرفا واحدا على الأقل'); shake(); return; }
       if (!diff1(w, last)) { toast('غيّر حرفا واحدا فقط في كل خطوة'); shake(); Sfx.play('bad'); return; }
-      if (!Dict.has(w)) { toast('الكلمة غير موجودة في القاموس'); shake(); Sfx.play('bad'); return; }
+      if (w !== AR.norm(pz.e) && !Dict.has(w)) { toast('الكلمة دي مش في قاموس اللعبة — جرّب غيرها، الخطوة ما اتحسبتش', 2600); shake(); Sfx.play('bad'); return; }
       st.words.push(w);
       if (!isPractice) Store.save();
       if (w === pz.e) {

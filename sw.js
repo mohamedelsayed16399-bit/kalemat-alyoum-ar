@@ -1,4 +1,4 @@
-const CACHE = 'kalemat-alyoum-ar-v66';
+const CACHE = 'kalemat-alyoum-ar-v67';
 const PREFIX = 'kalemat-alyoum-ar-';
 const LEGACY = ['kalemat-v35'];
 function isOwnCache(k) { return (k.startsWith(PREFIX) || LEGACY.indexOf(k) !== -1) && k !== CACHE; }
@@ -15,6 +15,7 @@ const ASSETS = [
   './data-guesses-c.js',
   './data-anagrams.js',
   './data-anagrams-extra.js',
+  './data-common.js',
   './core.js',
   './game-wordle.js',
   './game-define.js',

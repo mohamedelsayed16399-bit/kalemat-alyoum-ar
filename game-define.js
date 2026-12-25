@@ -4,8 +4,8 @@
   const ROUNDS = 5;
 
   function poolFor(dateKey) {
-    // الجولة ٣٧ — التعريفات الجديدة تدخل من الغد فقط، فلا يتغيّر لغز أي يوم سبق لعبه
-    if (typeof DEFS_DAILY === 'undefined' || !DEFS_DAILY.length || dateKey <= Daily.todayKey()) return DEFS;
+    // التعريفات الإضافية تدخل من تاريخ إصلاح المنطق، فلا يتغيّر لغز يوم سبق لعبه
+    if (typeof DEFS_DAILY === 'undefined' || !DEFS_DAILY.length || !Daily.isLogicFix(dateKey)) return DEFS;
     const seen = new Set(DEFS.map(q => AR.norm(q.w)));
     const add = DEFS_DAILY.filter(q => q && q.w && q.d && !seen.has(AR.norm(q.w)));
     return add.length ? DEFS.concat(add) : DEFS;
@@ -21,12 +21,17 @@
       [idx[i], idx[j]] = [idx[j], idx[i]];
     }
     const chosen = idx.slice(0, ROUNDS).map(i => pool[i]);
+    const fairLen = Daily.isLogicFix(dateKey);
     return chosen.map(q => {
       const opts = new Set([q.w]);
-      while (opts.size < 4) {
+      let guard = 0;
+      while (opts.size < 4 && guard++ < 400) {
         const d = pool[Math.floor(rnd() * pool.length)].w;
+        // من تاريخ الإصلاح: الخيارات بنفس طول الإجابة، فلا تُستبعد بالطول
+        if (fairLen && guard < 200 && AR.len(d) !== AR.len(q.w)) continue;
         if (AR.len(d) === AR.len(q.w) || rnd() < 0.4) opts.add(d);
       }
+      while (opts.size < 4) opts.add(pool[Math.floor(rnd() * pool.length)].w);
       const arr = [...opts];
       for (let i = arr.length - 1; i > 0; i--) {
         const j = Math.floor(rnd() * (i + 1));

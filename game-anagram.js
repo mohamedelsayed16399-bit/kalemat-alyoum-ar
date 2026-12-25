@@ -5,25 +5,32 @@
   // الجولة ٣٩ — عدل: أى كلمة صحيحة ممكنة من الحروف لازم تُقبل.
   // ٦٣ مجموعة من ١١٠ كانت بتاخد «كلمة غير صحيحة» على كلمة موجودة فعلا في القاموس.
   // مقتصرة على الأيام القادمة، لأن زيادة الكلمات بتحرّك الهدف (نصف العدد) فيوم متلعب ما بيتغيّرش.
+  function formable(w, counts) {
+    const need = {};
+    for (const c of AR.norm(w)) { need[c] = (need[c] || 0) + 1; if (need[c] > (counts[c] || 0)) return false; }
+    return true;
+  }
   function completeSet(set, dateKey) {
     if (!set || !set.l || !Array.isArray(set.words)) return set;
-    if (dateKey <= Daily.todayKey()) return set;
-    const have = new Set(set.words.map(w => AR.norm(w)));
+    if (!Daily.isLogicFix(dateKey)) return set;
     const counts = {};
     AR.letters(set.l).forEach(c => { counts[c] = (counts[c] || 0) + 1; });
+    // كلمات مدرجة مستحيلة التكوين من الحروف (ة بدل ه مثلا: ٥٨ كلمة في
+    // المجموعات اليومية الإضافية) كانت بترفع الهدف بكلمات لا يمكن إدخالها.
+    const baseWords = set.words.map(w => AR.norm(w)).filter(w => formable(w, counts));
+    const have = new Set(baseWords);
     const add = [];
     Dict.all.forEach(w => {
       const nn = AR.norm(w);
       const len = AR.len(nn);
       if (len < 3 || len > set.l.length) return;
       if (have.has(nn)) return;
-      const need = {};
-      for (const c of nn) { need[c] = (need[c] || 0) + 1; if (need[c] > (counts[c] || 0)) return; }
+      if (!formable(nn, counts)) return;
       have.add(nn);
       add.push(nn);
     });
-    // الهدف يفضل محسوب على القائمة الأصلية: كلمات مقبولة أكتر، صعوبة زي ما هي
-    return add.length ? { l: set.l, words: set.words.concat(add), base: set.words.length } : set;
+    // الهدف يفضل محسوب على القائمة الأصلية القابلة للتكوين
+    return { l: set.l, words: baseWords.concat(add), base: baseWords.length, baseWords };
   }
 
   function setFor(dateKey) {
@@ -36,7 +43,13 @@
     const isPractice = !!(opts && opts.practice);
     const puzzle = isPractice ? opts.puzzle : setFor(dateKey);
     const letters = AR.letters(puzzle.l);
-    const target = Math.max(6, Math.round((puzzle.base || puzzle.words.length) * 0.5));
+    // من تاريخ الإصلاح الهدف ٤٠٪ من الكلمات المدرجة بدل ٥٠٪: الفوز بمنطق
+    // وتجميع معقول، لا باستنزاف كل كلمة تخطر على البال.
+    const logicFix = isPractice || Daily.isLogicFix(dateKey);
+    const baseCount = puzzle.base || puzzle.words.length;
+    const target = logicFix
+      ? Math.min(baseCount, Math.max(5, Math.round(baseCount * 0.4)))
+      : Math.max(6, Math.round(baseCount * 0.5));
     const day = isPractice ? {} : Store.day(dateKey);
     const done = isPractice ? null : day[ID];
     let found = done ? (done.words || []) : [];
@@ -53,10 +66,18 @@
 
     function meter() {
       const pct = Math.min(100, Math.round(found.length / target * 100));
+      // توزيع الكلمات الباقية بالأطوال: اللاعب يدور بمنطق (لسه فيه كلمتين
+      // من ٤ حروف) بدل تخمين أعمى في الفراغ.
+      const baseWords = puzzle.baseWords || puzzle.words;
+      const byLen = {};
+      baseWords.forEach(w => { if (!found.includes(w)) byLen[AR.len(w)] = (byLen[AR.len(w)] || 0) + 1; });
+      const hist = Object.keys(byLen).sort().map(l =>
+        AR.toArDigits(l) + ' حروف × ' + AR.toArDigits(byLen[l])).join(' · ');
       return '<div class="ana-meter"><div style="width:' + pct + '%"></div></div>' +
         '<div class="sub" style="text-align:center;margin-top:6px">وجدت ' + AR.toArDigits(found.length) +
         ' من ' + AR.toArDigits(target) + ' كلمات للفوز' + (found.length >= target ? ' 🎉' : '') +
-        ' <span style="color:var(--muted)">(يوجد ' + AR.toArDigits(puzzle.words.length) + ' كلمة ممكنة)</span></div>';
+        ' <span style="color:var(--muted)">(يوجد ' + AR.toArDigits(puzzle.words.length) + ' كلمة ممكنة)</span></div>' +
+        (hist ? '<div class="sub" style="text-align:center">لسه ما اتوجدش من القائمة: ' + hist + '</div>' : '');
     }
 
     function paint() {
@@ -80,25 +101,39 @@
           '<div id="ana-meter">' + meter() + '</div>' +
           '<div class="found-list" id="found"></div>' +
           '<div class="btn-row" id="ana-end"></div>' +
-          (isPractice ? '' : '<div class="practice-link"><button class="btn ghost small" id="ana-hint"' + (day[ID + 'h'] ? ' disabled' : '') + '>' + ico('bulb') + ' تلميح — مرة واحدة</button> <button class="btn ghost small" id="ana-practice">' + ico('target') + ' وضع التدريب</button></div>') +
+          '<div class="practice-link"><button class="btn ghost small" id="ana-hint">' + ico('bulb') + ' تلميح</button>' +
+          (isPractice ? '' : ' <button class="btn ghost small" id="ana-practice">' + ico('target') + ' وضع التدريب</button>') + '</div>' +
         '</div>';
       if (!isPractice) {
         const pb = area.querySelector('#ana-practice');
         if (pb) pb.onclick = () => practice(area, dateKey);
-        // تلميح: يكشف أول حرف وطول كلمة لم تُكتشف، مرة واحدة في اليوم
-        const hintBtn = area.querySelector('#ana-hint');
-        if (hintBtn) hintBtn.onclick = () => {
-          if (day[ID + 'h']) return;
-          const remaining = puzzle.words.filter(w => !found.includes(w));
-          if (!remaining.length) return;
-          day[ID + 'h'] = true;
-          Store.save();
-          hintBtn.disabled = true;
-          const w = remaining[Math.floor(Math.random() * remaining.length)];
-          toast('💡 توجد كلمة من ' + AR.toArDigits(AR.len(w)) + ' أحرف تبدأ بـ «' + AR.letters(w)[0] + '»');
-          Sfx.play('good');
-        };
       }
+      // تلميحات متدرجة: ٣ في اليوم، كل واحد يكشف أول حرف وطول أقصر كلمة
+      // لسه ما اتوجدتش — يدّي اتجاه بحث، مش الإجابة نفسها.
+      let practiceHints = 0;
+      const hintsUsed = () => isPractice ? practiceHints
+        : (typeof day[ID + 'h'] === 'number' ? day[ID + 'h'] : (day[ID + 'h'] ? 1 : 0));
+      const hintBtn = area.querySelector('#ana-hint');
+      function paintHintBtn() {
+        if (!hintBtn) return;
+        const used = hintsUsed();
+        hintBtn.disabled = used >= 3;
+        hintBtn.innerHTML = ico('bulb') + ' تلميح ' + AR.toArDigits(Math.min(used + 1, 3)) + '/٣';
+      }
+      if (hintBtn) hintBtn.onclick = () => {
+        if (hintsUsed() >= 3) return;
+        const baseWords = puzzle.baseWords || puzzle.words;
+        const remaining = baseWords.filter(w => !found.includes(w))
+          .sort((a, b) => AR.len(a) - AR.len(b));
+        if (!remaining.length) { toast('وجدت كل كلمات القائمة 🎉'); return; }
+        if (isPractice) practiceHints++;
+        else { day[ID + 'h'] = hintsUsed() + 1; Store.save(); }
+        const w = remaining[0];
+        toast('💡 فيه كلمة من ' + AR.toArDigits(AR.len(w)) + ' أحرف تبدأ بـ «' + AR.letters(w)[0] + '»', 3200);
+        Sfx.play('good');
+        paintHintBtn();
+      };
+      paintHintBtn();
 
       const hive = area.querySelector('#hive');
       const usedBtns = [];
@@ -144,7 +179,7 @@
         function reject(msg) { toast(msg); Sfx.play('bad'); cur = ''; paintCur(); freeAll(); }
         if (AR.len(w) < 3) { toast('٣ أحرف على الأقل'); Sfx.play('bad'); return; }
         if (found.includes(w)) { toast('وجدتها بالفعل'); cur = ''; paintCur(); freeAll(); return; }
-        if (!Dict.has(w)) { reject('ليست كلمة صحيحة في القاموس'); return; }
+        if (!Dict.has(w)) { reject('الكلمة دي مش في قاموس اللعبة — جرّب غيرها'); return; }
         if (!canFormLocal(w)) { reject('الأحرف لا تكوّن هذه الكلمة'); return; }
         if (!puzzle.words.includes(w)) {
           // في القاموس لكن ليست ضمن قائمة اليوم — نقبلها كإضافة شرفية
@@ -249,7 +284,7 @@
   // وضع التدريب: مجموعة أحرف عشوائية بلا حدود، لا تمس نتيجة اليوم ولا السلسلة
   function practice(area, dateKey) {
     const pool = typeof ANAGRAM_EXTRA !== 'undefined' ? ANAGRAM_SETS.concat(ANAGRAM_EXTRA) : ANAGRAM_SETS;
-    const puzzle = pool[Math.floor(Math.random() * pool.length)];
+    const puzzle = completeSet(pool[Math.floor(Math.random() * pool.length)], Daily.LOGIC_FIX_FROM);
     render(area, dateKey, false, { practice: true, puzzle });
   }
 

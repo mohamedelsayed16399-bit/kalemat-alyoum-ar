@@ -147,9 +147,15 @@ const Daily = {
   pick(arr, key, salt) {
     return arr[Math.floor(this.rng(key, salt)() * arr.length)];
   },
-  // الجولة ٣٧ — محتوى إضافي للأيام القادمة فقط: ألغاز الأيام السابقة واليوم تبقى كما هي بالحرف
+  // إصلاح المنطق (٢٠٢٦-١٢-٢٥): قواعد/قوائم جديدة من تاريخ ثابت، فألغاز
+  // الأيام السابقة والحالية عند النشر تبقى كما هي بالحرف (حفظ وسلاسل سليمة)،
+  // ومن هذا التاريخ تعمل القوائم الشائعة والتلميحات المتدرجة والعدل الكامل.
+  // ملحوظة: الشرط القديم (key > اليوم) كان يعني أن المحتوى الإضافي لا يعمل
+  // أبدا في يوم لعبه، لأنه في يومه يصبح «اليوم» فيرجع للقائمة الأساسية.
+  LOGIC_FIX_FROM: '2026-12-28',
+  isLogicFix(key) { return key >= this.LOGIC_FIX_FROM; },
   pickFuture(base, extra, key, salt) {
-    const add = (Array.isArray(extra) && key > this.todayKey()) ? extra : [];
+    const add = (Array.isArray(extra) && this.isLogicFix(key)) ? extra : [];
     const pool = add.length ? base.concat(add) : base;
     return pool[Math.floor(this.rng(key, salt)() * pool.length)];
   }
@@ -177,16 +183,107 @@ const Dict = {
     const manual = ('طيارة عربية عاوزة علشان اخويا اتنين تلاته اللهم مافيش ياريت شايفه عامله ' +
       'بتاعه رايحه بحيره جزيره حكومه وزاره جامعه مدينه عاصمه جريمه محكمه عقوبه مصريه ' +
       'سوريه طبيعه فطاير خزنه حفله رحله شجره بضاعه عايزة كنافة بامية شغالة فطيرة عروسة عيدية').split(' ').map(AR.norm).filter(w => AR.len(w) === 5);
-    this.all = [...new Set([...this.answers, ...extra, ...manual])].filter(w => AR.len(w) >= 2);
+    // إصلاح المنطق: كلمات شائعة (٣ و٤ و٥ حروف) كانت مرفوضة رغم صحتها —
+    // قاموس قبول الثلاثة أحرف كان ٣٣١ كلمة فقط فخطوات سلم منطقية تُرفض.
+    // تُقبل كتخمين/خطوة في كل الألعاب، ولا تغيّر اختيار ألغاز الأيام القديمة.
+    const common = [
+      ...(typeof COMMON3 !== 'undefined' ? COMMON3 : []),
+      ...(typeof COMMON4 !== 'undefined' ? COMMON4 : []),
+      ...(typeof COMMON5_ANSWERS !== 'undefined' ? COMMON5_ANSWERS : []),
+      ...(typeof COMMON5_GUESSES !== 'undefined' ? COMMON5_GUESSES : [])
+    ].map(AR.norm).filter(w => AR.len(w) >= 3 && AR.len(w) <= 5);
+    this.all = [...new Set([...this.answers, ...extra, ...manual, ...common])].filter(w => AR.len(w) >= 2);
     this.set = new Set(this.all);
     // تهجئات بديلة مقبولة: ة/ه، ى/ي، ؤ/و، ئ/ي — يكتبها اللاعب بالشكلين
     this.loose = new Set(this.all.map(w => this.fold(w)));
+    this._fiveCommon = null;
+    this._neighborIndex = {};
   },
   fold(w) {
     return w.replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
   },
   has(w) { return this.set.has(w) || this.loose.has(this.fold(w)); },
-  five() { return this.byLen[5] || []; }
+  five() { return this.byLen[5] || []; },
+  // إجابات «كلمة اليوم» من تاريخ الإصلاح: كلمات شائعة ملموسة فقط.
+  // القائمة القديمة (٦٤٩) كان ٥٥٪ منها يبدأ بـ ت/م/ا (مصادر وجمع واشتقاقات
+  // مثل «ياقات، بعثات، تباشر») — كلمات لا تخطر على بال لاعب يخمّن بمنطق.
+  // الجديدة: الخمسة أحرف من القوائم الملموسة الأولى + إضافات يومية،
+  // بلا أفعال مصرفة ولا جمع نادر ولا مصطلحات.
+  fiveCommon() {
+    if (this._fiveCommon) return this._fiveCommon;
+    const exclude = new Set((
+      'اسلوب سياسة تكتيك عملية اجراء اتفاق وثيقة ارشيف قائمة نموذج احصاء توصية تصويت دعاية اشعار ' +
+      'انذار منفعة خاصية ميثاق قناعة اصرار عزيمة حيوية براعة اتقان ابداع ادراك عداوة تضامن احسان ' +
+      'معروف استمع اكتشف اخترع ابتكر اجتمع انطلق انتصر انهزم تساءل تقابل تسابق تسامح اصدار حاشية ' +
+      'مصطلح دلالة سلالة كثبان قنينة بدروم ناطحة اسفلت قرميد مزلاج دراية كابوس مرحلة وسيلة محاسب ' +
+      'مراقب مؤتمر دبلوم قاعدة جمهور شهادة مشروع عنوان عبارة مفهوم ظهيرة'
+    ).split(' ').map(AR.norm));
+    const src = [...WORDS5, ...WORDS5B, ...WORDS5C,
+      ...(typeof COMMON5_ANSWERS !== 'undefined' ? COMMON5_ANSWERS : [])];
+    this._fiveCommon = [...new Set(src.map(AR.norm))]
+      .filter(w => AR.len(w) === 5 && !exclude.has(w));
+    return this._fiveCommon;
+  },
+  // كلمات تختلف عن w في حرف واحد بالضبط (لسلم الكلمات وتلميحه)
+  neighbors(w) {
+    const len = AR.len(w);
+    if (!this._neighborIndex[len]) {
+      const idx = {};
+      this.all.forEach(x => {
+        if (AR.len(x) !== len) return;
+        const L = AR.letters(x);
+        for (let i = 0; i < len; i++) {
+          const k = i + ':' + L.slice(0, i).join('') + '_' + L.slice(i + 1).join('');
+          (idx[k] = idx[k] || []).push(x);
+        }
+      });
+      this._neighborIndex[len] = idx;
+    }
+    const idx = this._neighborIndex[len];
+    const L = AR.letters(w);
+    const out = new Set();
+    for (let i = 0; i < len; i++) {
+      const k = i + ':' + L.slice(0, i).join('') + '_' + L.slice(i + 1).join('');
+      (idx[k] || []).forEach(x => { if (x !== w) out.add(x); });
+    }
+    return [...out];
+  },
+  // أقصر طريق من from إلى to بخطوات حرف واحد (BFS) — يرجع مصفوفة كلمات
+  // تبدأ بالخطوة التالية وتنتهي بالهدف، أو null لو لا طريق في القاموس
+  ladderPath(from, to) {
+    if (from === to) return [];
+    const prev = new Map([[from, null]]);
+    let frontier = [from];
+    const diff1 = (a, b) => {
+      const A = AR.letters(a), B = AR.letters(b);
+      if (A.length !== B.length) return false;
+      let d = 0;
+      for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) d++;
+      return d === 1;
+    };
+    while (frontier.length) {
+      const next = [];
+      for (const w of frontier) {
+        // الهدف نفسه قد لا يكون في القاموس، لكن الوصول له خطوة مشروعة
+        const nbs = this.neighbors(w);
+        if (diff1(w, to) && !nbs.includes(to)) nbs.push(to);
+        for (const nb of nbs) {
+          if (prev.has(nb)) continue;
+          prev.set(nb, w);
+          if (nb === to) {
+            const path = [];
+            let cur = to;
+            while (cur !== from) { path.unshift(cur); cur = prev.get(cur); }
+            return path;
+          }
+          next.push(nb);
+        }
+      }
+      frontier = next;
+      if (prev.size > 60000) return null;
+    }
+    return null;
+  }
 };
 
 // أصوات خفيفة عبر WebAudio — بلا ملفات
